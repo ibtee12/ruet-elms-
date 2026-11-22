@@ -107,7 +107,7 @@ function LoginForm() {
           aria-hidden="true"
           className="absolute -inset-6 pointer-events-none overflow-hidden select-none"
         >
-          <div className="relative w-full h-full animate-bg-zoom">
+          <div className="relative w-full h-full">
             <Image
               src="/images/ruet-cse-building.webp"
               alt=""
@@ -119,18 +119,18 @@ function LoginForm() {
               onError={() => setBgFailed(true)}
               className="object-cover object-center"
               style={{
-                filter: "blur(14px) saturate(1.1)",
-                transform: "scale(1.05)",
+                filter: "blur(5px) saturate(1.05)",
+                transform: "scale(1.03)",
               }}
             />
           </div>
         </div>
       )}
 
-      {/* 2. NAVY-TO-TEAL GRADIENT OVERLAY (#0F2A4A at 80% to #0B7D7C at 55%) */}
+      {/* 2. BALANCED OVERLAY FOR CONTRAST & RECOGNIZABILITY */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 pointer-events-none bg-gradient-to-br from-[#0F2A4A]/80 via-[#0E355D]/75 to-[#0B7D7C]/55"
+        className="absolute inset-0 pointer-events-none bg-gradient-to-br from-[#0F2A4A]/65 via-[#0E355D]/50 to-[#0B7D7C]/45"
       />
 
       {/* Top right theme toggle */}
