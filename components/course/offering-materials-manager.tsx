@@ -588,7 +588,7 @@ export function OfferingMaterialsManager({ data }: OfferingMaterialsManagerProps
                             <button
                               type="button"
                               disabled={matIdx === 0}
-                              onClick={() => handleMoveMaterial(modIdx, matIdx, "up")}
+
                               aria-label={`Move ${mat.title} up`}
                               className="p-1 rounded text-muted hover:text-foreground disabled:opacity-20 transition-colors"
                             >
@@ -597,7 +597,7 @@ export function OfferingMaterialsManager({ data }: OfferingMaterialsManagerProps
                             <button
                               type="button"
                               disabled={matIdx === mod.materials.length - 1}
-                              onClick={() => handleMoveMaterial(modIdx, matIdx, "down")}
+
                               aria-label={`Move ${mat.title} down`}
                               className="p-1 rounded text-muted hover:text-foreground disabled:opacity-20 transition-colors"
                             >
@@ -607,7 +607,7 @@ export function OfferingMaterialsManager({ data }: OfferingMaterialsManagerProps
                             {/* Publish toggle */}
                             <button
                               type="button"
-                              onClick={() => handleTogglePublish(mat.id)}
+
                               aria-label={mat.published ? "Unpublish material" : "Publish material"}
                               className={`p-1.5 rounded-lg border transition-colors ${
                                 mat.published
@@ -626,7 +626,7 @@ export function OfferingMaterialsManager({ data }: OfferingMaterialsManagerProps
                             {/* Edit material */}
                             <button
                               type="button"
-                              onClick={() => handleStartEditMaterial(mat)}
+
                               aria-label={`Edit ${mat.title}`}
                               className="p-1.5 rounded-lg border border-border bg-surface-muted hover:bg-border text-foreground transition-colors"
                               title="Edit material"
@@ -637,7 +637,7 @@ export function OfferingMaterialsManager({ data }: OfferingMaterialsManagerProps
                             {/* Delete material */}
                             <button
                               type="button"
-                              onClick={() => setDeletingMaterialId(mat.id)}
+
                               aria-label={`Delete ${mat.title}`}
                               className="p-1.5 rounded-lg border border-border bg-surface-muted hover:bg-danger/10 hover:text-danger hover:border-danger/20 text-muted transition-colors"
                               title="Delete material"

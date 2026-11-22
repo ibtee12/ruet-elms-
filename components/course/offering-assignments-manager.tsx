@@ -710,7 +710,7 @@ export function OfferingAssignmentsManager({ initialData }: OfferingAssignmentsM
                           value={latePenaltyPercent}
                           onChange={(e) =>
                             setLatePenaltyPercent(
-                              Math.min(100, Math.max(0, parseInt(e.target.value) || 0))
+
                             )
                           }
                           className="w-20 px-2 py-1 rounded border border-border bg-surface text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"

@@ -535,7 +535,7 @@ export function TeacherAnalyticsView({ data }: TeacherAnalyticsViewProps) {
                             <span className="text-muted">On track (no issues)</span>
                           ) : (
                             <button
-                              onClick={() => toggleExpand(st.studentId)}
+
                               className="inline-flex items-center gap-1 text-primary hover:underline font-semibold"
                             >
                               <span>{st.reasons.length} reason{st.reasons.length > 1 ? "s" : ""}</span>
@@ -568,7 +568,7 @@ export function TeacherAnalyticsView({ data }: TeacherAnalyticsViewProps) {
                                 Telemetry Reasons:
                               </span>
                               <ul className="list-disc list-inside space-y-0.5 text-xs text-foreground font-medium">
-                                {st.reasons.map((r, idx) => (
+
                                   <li key={idx}>{r}</li>
                                 ))}
                               </ul>

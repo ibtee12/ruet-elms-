@@ -545,7 +545,7 @@ export function AuditLogViewer({
                               </span>
                               <button
                                 type="button"
-                                onClick={(e) => handleCopyId(log.objectId, e)}
+
                                 title="Copy ID"
                                 className="text-muted-foreground hover:text-foreground p-0.5"
                               >
@@ -613,7 +613,7 @@ export function AuditLogViewer({
                                     <span>{log.objectId}</span>
                                     <button
                                       type="button"
-                                      onClick={(e) => handleCopyId(log.objectId, e)}
+
                                       className="p-1 hover:text-foreground text-muted-foreground"
                                     >
                                       {copiedId === log.objectId ? (

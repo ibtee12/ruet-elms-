@@ -460,7 +460,7 @@ export function ThreadDetailView({
 
                             {(isModerator || isOwnChild) && (
                               <button
-                                onClick={() =>
+
                                   setDeleteTarget({ type: "post", id: child.id })
                                 }
                                 title="Delete response"

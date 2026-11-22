@@ -473,7 +473,7 @@ export function OfferingRosterManager({
                               type="button"
                               variant="ghost"
                               size="sm"
-                              onClick={() =>
+
                                 setActionDialog({
                                   isOpen: true,
                                   type: "drop",
@@ -492,7 +492,7 @@ export function OfferingRosterManager({
                               type="button"
                               variant="ghost"
                               size="sm"
-                              onClick={() =>
+
                                 setActionDialog({
                                   isOpen: true,
                                   type: "reenroll",

@@ -1664,7 +1664,7 @@ export function UsersManager({
                             <td className="p-2 font-sans">{r.data["name"]}</td>
                             <td className="p-2">{r.data["email"]}</td>
                             <td className="p-2">
-                              {r.data["studentid"] || r.data["employeeid"]}
+
                             </td>
                             <td className="p-2">{r.data["departmentcode"]}</td>
                             <td className="p-2 font-sans">
