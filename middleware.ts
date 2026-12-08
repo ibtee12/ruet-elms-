@@ -25,9 +25,8 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // 2. Public auth and error pages, and public homepage
+  // 2. Public auth and error pages (unauthenticated homepage "/" is allowed after checking forced password change)
   if (
-    pathname === "/" ||
     pathname === "/login" ||
     pathname === "/forgot-password" ||
     pathname.startsWith("/reset-password") ||
@@ -42,8 +41,11 @@ export async function middleware(request: NextRequest) {
     secret: process.env.NEXTAUTH_SECRET,
   });
 
-  // 4. Unauthenticated users are redirected to /login with callbackUrl
+  // 4. Unauthenticated users can view "/" (landing page); all other protected routes redirect to /login
   if (!token) {
+    if (pathname === "/") {
+      return NextResponse.next();
+    }
     const callback = encodeURIComponent(pathname + (search || ""));
     const loginUrl = new URL(`/login?callbackUrl=${callback}`, request.url);
     return NextResponse.redirect(loginUrl);
