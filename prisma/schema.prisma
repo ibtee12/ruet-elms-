@@ -92,6 +92,26 @@ enum AttendanceStatus {
   EXCUSED
 }
 
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+}
+
+enum TicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum TicketCategory {
+  TECHNICAL
+  ACADEMIC
+  ENROLLMENT
+  ACCOUNT
+  OTHER
+}
+
 // ----------------------------------------------------
 // USER & PROFILES
 // ----------------------------------------------------
@@ -131,6 +151,8 @@ model User {
   passwordResetTokens PasswordResetToken[]
   recordedAttendanceSessions AttendanceSession[]
   attendanceRecords          AttendanceRecord[]
+  supportTickets             SupportTicket[]
+  supportMessages            SupportTicketMessage[]
 
   @@index([role])
   @@index([isActive])
@@ -794,4 +816,40 @@ model AttendanceRecord {
   @@unique([sessionId, studentId])
   @@index([sessionId])
   @@index([studentId])
+}
+
+// ----------------------------------------------------
+// HELP & SUPPORT TICKETS
+// ----------------------------------------------------
+
+model SupportTicket {
+  id          String         @id @default(cuid())
+  ticketNo    Int            @unique @default(autoincrement())
+  subject     String
+  description String         @db.Text
+  category    TicketCategory
+  priority    TicketPriority @default(MEDIUM)
+  status      TicketStatus   @default(OPEN)
+  createdById String
+  createdBy   User           @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  resolvedAt  DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  messages SupportTicketMessage[]
+
+  @@index([status, priority])
+  @@index([createdById])
+}
+
+model SupportTicketMessage {
+  id        String        @id @default(cuid())
+  ticketId  String
+  ticket    SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User          @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  body      String        @db.Text
+  createdAt DateTime      @default(now())
+
+  @@index([ticketId, createdAt])
 }
