@@ -16,6 +16,7 @@ import {
   BarChart3,
   GraduationCap,
   LifeBuoy,
+  NotebookPen,
   type LucideIcon,
 } from "lucide-react";
 
@@ -33,6 +34,7 @@ export const ROLE_NAVIGATION: Record<Role, NavItem[]> = {
     { title: "Assignments", href: "/assignments", icon: FileCheck2 },
     { title: "Quizzes", href: "/quizzes", icon: HelpCircle },
     { title: "Grades", href: "/grades", icon: Award },
+    { title: "Notes", href: "/notes", icon: NotebookPen },
     { title: "Calendar", href: "/calendar", icon: Calendar },
     { title: "Notifications", href: "/notifications", icon: Bell },
     { title: "Support", href: "/support", icon: LifeBuoy },

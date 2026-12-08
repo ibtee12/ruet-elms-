@@ -16,6 +16,7 @@ import {
   BarChart3,
   ClipboardCheck,
   Star,
+  NotebookPen,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -46,6 +47,11 @@ export function WorkspaceTabBar({ offeringId, portal }: WorkspaceTabBarProps) {
       label: "Materials",
       href: `/courses/${offeringId}/materials`,
       icon: FileText,
+    },
+    {
+      label: "Notes",
+      href: `/courses/${offeringId}/notes`,
+      icon: NotebookPen,
     },
     {
       label: "Attendance",

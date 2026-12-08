@@ -112,6 +112,11 @@ enum TicketCategory {
   OTHER
 }
 
+enum NoteVisibility {
+  PRIVATE
+  COURSE_SHARED
+}
+
 // ----------------------------------------------------
 // USER & PROFILES
 // ----------------------------------------------------
@@ -155,6 +160,7 @@ model User {
   supportMessages            SupportTicketMessage[]
   materialRatings            MaterialRating[]
   feedbackSubmissions        CourseFeedbackSubmission[]
+  lectureNotes               LectureNote[]
 
   @@index([role])
   @@index([isActive])
@@ -257,6 +263,7 @@ model CourseOffering {
   analyticsSnapshots AnalyticsSnapshot[]
   attendanceSessions AttendanceSession[]
   feedbackForm       CourseFeedbackForm?
+  lectureNotes       LectureNote[]
 
   @@index([courseId])
   @@index([status])
@@ -370,6 +377,7 @@ model Material {
 
   progress MaterialProgress[]
   ratings  MaterialRating[]
+  lectureNotes LectureNote[]
 
   @@index([moduleId])
   @@index([topicId])
@@ -918,4 +926,26 @@ model CourseFeedbackResponse {
   createdAt      DateTime           @default(now())
 
   @@index([formId])
+}
+
+// ----------------------------------------------------
+// LECTURE NOTES WORKSPACE
+// ----------------------------------------------------
+
+model LectureNote {
+  id         String          @id @default(cuid())
+  authorId   String
+  author     User            @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  offeringId String?
+  offering   CourseOffering? @relation(fields: [offeringId], references: [id], onDelete: SetNull)
+  materialId String?
+  material   Material?       @relation(fields: [materialId], references: [id], onDelete: SetNull)
+  title      String
+  content    String          @db.Text
+  visibility NoteVisibility  @default(PRIVATE)
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+
+  @@index([authorId, updatedAt])
+  @@index([offeringId, visibility])
 }

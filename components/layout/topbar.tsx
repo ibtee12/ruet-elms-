@@ -52,6 +52,7 @@ export function Topbar({ user, onOpenMobileMenu }: TopbarProps) {
     if (pathname === "/assignments") return "Assignments";
     if (pathname === "/quizzes") return "Quizzes";
     if (pathname === "/grades") return "Academic Grades";
+    if (pathname === "/notes") return "Lecture Notes";
     if (pathname === "/calendar") return "Academic Calendar";
     if (pathname === "/notifications") return "Notifications";
     if (pathname === "/support" || pathname.startsWith("/support/")) {
