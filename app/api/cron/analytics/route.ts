@@ -26,7 +26,21 @@ function isValidCronSecret(headerValue: string | null): boolean {
   return crypto.timingSafeEqual(bufToken, bufSecret);
 }
 
-export async function POST(req: NextRequest) {
+function extractQueryParams(req: NextRequest): {
+  date?: Date;
+  offeringId?: string;
+} {
+  const searchParams = req.nextUrl.searchParams;
+  const paramDate = searchParams.get("date");
+  const paramOfferingId = searchParams.get("offeringId");
+
+  return {
+    date: paramDate ? new Date(paramDate) : undefined,
+    offeringId: paramOfferingId || undefined,
+  };
+}
+
+async function handleAnalyticsCron(req: NextRequest) {
   // Check authorization headers: Authorization: Bearer <secret> or x-cron-secret: <secret>
   const authHeader =
     req.headers.get("authorization") ||
@@ -41,32 +55,21 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    let date: Date | undefined;
-    let offeringId: string | undefined;
+    let params = extractQueryParams(req);
 
-    // Optional parameters from request body or query params
-    try {
-      const body = await req.json();
-      if (body?.date) {
-        date = new Date(body.date);
-      }
-      if (body?.offeringId) {
-        offeringId = body.offeringId;
-      }
-    } catch {
-      // Body not provided or not JSON, check search params
-      const searchParams = req.nextUrl.searchParams;
-      const paramDate = searchParams.get("date");
-      if (paramDate) {
-        date = new Date(paramDate);
-      }
-      const paramOfferingId = searchParams.get("offeringId");
-      if (paramOfferingId) {
-        offeringId = paramOfferingId;
+    if (req.method === "POST") {
+      try {
+        const body = await req.json();
+        params = {
+          date: body?.date ? new Date(body.date) : params.date,
+          offeringId: body?.offeringId || params.offeringId,
+        };
+      } catch {
+        // Body not provided or not JSON; keep query params
       }
     }
 
-    const summary = await runAnalyticsSnapshotJob({ date, offeringId });
+    const summary = await runAnalyticsSnapshotJob(params);
 
     return NextResponse.json({
       success: true,
@@ -79,4 +82,12 @@ export async function POST(req: NextRequest) {
       { status: 500 }
     );
   }
+}
+
+export async function GET(req: NextRequest) {
+  return handleAnalyticsCron(req);
+}
+
+export async function POST(req: NextRequest) {
+  return handleAnalyticsCron(req);
 }
