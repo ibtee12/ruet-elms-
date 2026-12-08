@@ -11,6 +11,7 @@ import {
 import { StatCard } from "@/components/shared/stat-card";
 import { ProgressBar } from "@/components/shared/progress-bar";
 import { formatDhaka, formatRelative } from "@/lib/datetime";
+import { formatSeries, formatYearSemester } from "@/lib/academic-format";
 import { SafeHtml } from "@/lib/sanitize";
 import {
   BookOpen,
@@ -53,14 +54,14 @@ export async function StudentStatsWidget({ studentId }: { studentId: string }) {
         }
       />
       <StatCard
-        label="Academic Level"
+        label="Year & Semester"
         value={
           data.level && data.term
-            ? `L-${data.level}, T-${data.term}`
+            ? formatYearSemester(data.level, data.term)
             : "Active Student"
         }
         icon={GraduationCap}
-        subtext={data.batch ? `Batch ${data.batch}` : "Academic standing"}
+        subtext={data.batch ? formatSeries(data.batch) : "Academic standing"}
       />
       <StatCard
         label="Department"

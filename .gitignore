@@ -13,6 +13,9 @@
 # testing
 /coverage
 
+# local fallback file uploads
+/.local-uploads/
+
 # next.js
 /.next/
 /out/

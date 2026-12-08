@@ -1,4 +1,8 @@
 import { describe, it, expect, beforeEach } from "vitest";
+import { NextRequest } from "next/server";
+import NextAuth from "next-auth";
+import { encode } from "next-auth/jwt";
+import { middleware } from "@/middleware";
 import {
   authOptions,
   authorizeCredentials,
@@ -247,5 +251,144 @@ describe("Authentication Flow & Acceptance Criteria", () => {
     });
     expect(session.user).not.toHaveProperty("passwordHash");
     expect(session.user).not.toHaveProperty("password");
+  });
+
+  it("returns {} (never null) from session callback & /api/auth/session on stale/invalid tokens and bypasses middleware", async () => {
+    // 1. Middleware bypasses /api/auth/session unconditionally
+    const mwRes = await middleware(
+      new NextRequest("http://localhost:3000/api/auth/session")
+    );
+    expect(mwRes.status).toBe(200);
+    expect(mwRes.headers.get("location")).toBeNull();
+
+    // 2. session callback returns {} (never null/undefined) for unknown user or stale tokenVersion
+    const sessionCallback = authOptions.callbacks?.session;
+    expect(sessionCallback).toBeDefined();
+    if (!sessionCallback) return;
+
+    const missingUserSession = await sessionCallback({
+      session: {
+        user: { name: "Ghost", email: "ghost@ruet.ac.bd", image: "" },
+        expires: new Date().toISOString(),
+      },
+      token: {
+        id: "nonexistent-user-id",
+        role: "STUDENT",
+        mustChangePassword: false,
+        tokenVersion: 1,
+      },
+      user: {
+        id: "nonexistent-user-id",
+        email: "ghost@ruet.ac.bd",
+        name: "Ghost",
+        role: "STUDENT",
+        mustChangePassword: false,
+      },
+      newSession: undefined,
+      trigger: "update",
+    });
+
+    expect(missingUserSession).toEqual({});
+    expect(missingUserSession).not.toBeNull();
+
+    const seededStudent = await prisma.user.findFirstOrThrow({
+      where: { email: "2203001@student.ruet.ac.bd" },
+    });
+
+    const staleVersionSession = await sessionCallback({
+      session: {
+        user: {
+          name: seededStudent.name,
+          email: seededStudent.email,
+          image: "",
+        },
+        expires: new Date().toISOString(),
+      },
+      token: {
+        id: seededStudent.id,
+        role: seededStudent.role,
+        mustChangePassword: false,
+        tokenVersion: seededStudent.tokenVersion + 99,
+      },
+      user: {
+        id: seededStudent.id,
+        email: seededStudent.email,
+        name: seededStudent.name,
+        role: seededStudent.role,
+        mustChangePassword: false,
+      },
+      newSession: undefined,
+      trigger: "update",
+    });
+
+    expect(staleVersionSession).toEqual({});
+    expect(staleVersionSession).not.toBeNull();
+
+    // 3. Real NextAuth GET /api/auth/session handler returns HTTP 200 {} when unauthenticated or holding a stale cookie
+    const runNextAuthSession = async (cookies: Record<string, string>) => {
+      let statusCode = 200;
+      let body: unknown = undefined;
+      const handler = NextAuth({
+        ...authOptions,
+        secret: process.env.NEXTAUTH_SECRET || "test-secret",
+      });
+      await handler(
+        {
+          method: "GET",
+          query: { nextauth: ["session"] },
+          cookies,
+          headers: {},
+          body: {},
+        },
+        {
+          status(code: number) {
+            statusCode = code;
+            return this;
+          },
+          setHeader() {
+            return this;
+          },
+          getHeader() {
+            return undefined;
+          },
+          send(payload: unknown) {
+            body = typeof payload === "string" ? JSON.parse(payload) : payload;
+            return this;
+          },
+          json(payload: unknown) {
+            body = payload;
+            return this;
+          },
+          end() {
+            return this;
+          },
+        }
+      );
+      return { statusCode, body };
+    };
+
+    const unauthSessionRes = await runNextAuthSession({});
+    expect(unauthSessionRes.statusCode).toBe(200);
+    expect(unauthSessionRes.body).toEqual({});
+
+    const cookieName =
+      authOptions.cookies?.sessionToken?.name ?? "next-auth.session-token";
+    const secret = process.env.NEXTAUTH_SECRET || "test-secret";
+    const staleJwt = await encode({
+      secret,
+      token: {
+        id: seededStudent.id,
+        role: seededStudent.role,
+        mustChangePassword: false,
+        tokenVersion: seededStudent.tokenVersion + 99,
+      },
+    });
+
+    const staleSessionRes = await runNextAuthSession({
+      [cookieName]: staleJwt,
+    });
+    expect(staleSessionRes.statusCode).toBe(200);
+    expect(staleSessionRes.body).toEqual({});
+    expect(staleSessionRes.body).not.toBeNull();
   });
 });

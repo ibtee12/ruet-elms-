@@ -31,18 +31,18 @@ const signupBaseFieldsSchema = z.object({
   batch: z
     .string()
     .trim()
-    .min(2, "Batch is required (e.g., 2022).")
-    .max(10, "Batch cannot exceed 10 characters."),
+    .min(2, "Series is required (e.g., 22).")
+    .max(10, "Series cannot exceed 10 characters."),
   level: z.coerce
-    .number({ error: "Level must be between 1 and 4." })
-    .int("Level must be a whole number.")
-    .min(1, "Level must be between 1 and 4.")
-    .max(4, "Level must be between 1 and 4."),
+    .number({ error: "Year must be between 1 and 4." })
+    .int("Year must be a whole number.")
+    .min(1, "Year must be between 1st and 4th Year (1-4).")
+    .max(4, "Year must be between 1st and 4th Year (1-4)."),
   term: z.coerce
-    .number({ error: "Term must be 1 or 2." })
-    .int("Term must be a whole number.")
-    .min(1, "Term must be 1 or 2.")
-    .max(2, "Term must be 1 or 2."),
+    .number({ error: "Semester must be Odd (1) or Even (2)." })
+    .int("Semester must be a whole number.")
+    .min(1, "Semester must be Odd (1) or Even (2).")
+    .max(2, "Semester must be Odd (1) or Even (2)."),
 });
 
 type BaseSignupFields = z.infer<typeof signupBaseFieldsSchema>;

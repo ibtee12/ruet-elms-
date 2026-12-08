@@ -17,6 +17,7 @@ import {
 import { toast } from "sonner";
 import { createAccountWithDummyOtpAction } from "@/actions/signup";
 import { signupDetailsSchema } from "@/lib/validations/signup";
+import { SEMESTER_OPTIONS, YEAR_OPTIONS } from "@/lib/academic-format";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 
@@ -42,7 +43,7 @@ export function SignupForm({ departments }: SignupFormProps) {
   const [departmentId, setDepartmentId] = React.useState(
     departments[0]?.id ?? ""
   );
-  const [batch, setBatch] = React.useState("2022");
+  const [batch, setBatch] = React.useState("22");
   const [level, setLevel] = React.useState(1);
   const [term, setTerm] = React.useState(1);
   const [password, setPassword] = React.useState("");
@@ -348,7 +349,7 @@ export function SignupForm({ departments }: SignupFormProps) {
               )}
             </div>
 
-            {/* Department & Batch / Level / Term */}
+            {/* Department & Series */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div className="space-y-1.5">
                 <label htmlFor="signup-department" className={labelClassName}>
@@ -382,64 +383,69 @@ export function SignupForm({ departments }: SignupFormProps) {
                 )}
               </div>
 
-              <div className="grid grid-cols-3 gap-2">
-                <div className="space-y-1.5">
-                  <label htmlFor="signup-batch" className={labelClassName}>
-                    Batch <span className="text-red-600 dark:text-red-400">*</span>
-                  </label>
-                  <input
-                    id="signup-batch"
-                    type="text"
-                    value={batch}
-                    onChange={(e) => {
-                      setBatch(e.target.value);
-                      clearFieldError("batch");
-                    }}
-                    placeholder="2022"
-                    className={inputClassName}
-                    required
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label htmlFor="signup-level" className={labelClassName}>
-                    Level
-                  </label>
-                  <select
-                    id="signup-level"
-                    value={level}
-                    onChange={(e) => setLevel(Number(e.target.value))}
-                    className={inputClassName}
-                  >
-                    {[1, 2, 3, 4].map((lv) => (
-                      <option key={lv} value={lv}>
-                        L{lv}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label htmlFor="signup-term" className={labelClassName}>
-                    Term
-                  </label>
-                  <select
-                    id="signup-term"
-                    value={term}
-                    onChange={(e) => setTerm(Number(e.target.value))}
-                    className={inputClassName}
-                  >
-                    <option value={1}>T1</option>
-                    <option value={2}>T2</option>
-                  </select>
-                </div>
+              <div className="space-y-1.5">
+                <label htmlFor="signup-batch" className={labelClassName}>
+                  Series <span className="text-red-600 dark:text-red-400">*</span>
+                </label>
+                <input
+                  id="signup-batch"
+                  type="text"
+                  value={batch}
+                  onChange={(e) => {
+                    setBatch(e.target.value);
+                    clearFieldError("batch");
+                  }}
+                  placeholder="e.g. 22"
+                  className={inputClassName}
+                  required
+                />
+                {fieldErrors.batch && (
+                  <p className="text-xs font-medium text-red-600 dark:text-red-400">
+                    {fieldErrors.batch}
+                  </p>
+                )}
               </div>
             </div>
-            {fieldErrors.batch && (
-              <p className="text-xs font-medium text-red-600 dark:text-red-400 -mt-2">
-                {fieldErrors.batch}
-              </p>
-            )}
+
+            {/* Year & Semester */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div className="space-y-1.5">
+                <label htmlFor="signup-level" className={labelClassName}>
+                  Year <span className="text-red-600 dark:text-red-400">*</span>
+                </label>
+                <select
+                  id="signup-level"
+                  value={level}
+                  onChange={(e) => setLevel(Number(e.target.value))}
+                  className={inputClassName}
+                >
+                  {YEAR_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="signup-term" className={labelClassName}>
+                  Semester{" "}
+                  <span className="text-red-600 dark:text-red-400">*</span>
+                </label>
+                <select
+                  id="signup-term"
+                  value={term}
+                  onChange={(e) => setTerm(Number(e.target.value))}
+                  className={inputClassName}
+                >
+                  {SEMESTER_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
 
             {/* Password & Confirm Password */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">

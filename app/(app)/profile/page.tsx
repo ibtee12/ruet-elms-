@@ -5,6 +5,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { PageHeader } from "@/components/shared/page-header";
 import { formatDhaka } from "@/lib/datetime";
+import { formatSeries, formatYearSemester } from "@/lib/academic-format";
 import {
   Building2,
   GraduationCap,
@@ -129,16 +130,19 @@ export default async function ProfilePage() {
                 </div>
 
                 <div className="p-3 rounded-xl bg-surface-muted/60 border border-border space-y-1">
-                  <span className="text-muted font-medium block">Batch:</span>
+                  <span className="text-muted font-medium block">Series:</span>
                   <span className="text-foreground font-semibold text-sm block">
-                    {user.studentProfile.batch}
+                    {formatSeries(user.studentProfile.batch)}
                   </span>
                 </div>
 
                 <div className="p-3 rounded-xl bg-surface-muted/60 border border-border space-y-1">
-                  <span className="text-muted font-medium block">Level &amp; Term:</span>
+                  <span className="text-muted font-medium block">Year &amp; Semester:</span>
                   <span className="text-foreground font-semibold text-sm block">
-                    Level {user.studentProfile.level}, Term {user.studentProfile.term}
+                    {formatYearSemester(
+                      user.studentProfile.level,
+                      user.studentProfile.term
+                    )}
                   </span>
                 </div>
               </div>

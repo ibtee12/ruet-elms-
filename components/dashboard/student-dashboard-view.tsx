@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/shared/page-header";
+import { formatSeries, formatYearSemester } from "@/lib/academic-format";
 import {
   StudentStatsWidget,
   StudentUrgentDeadlinesWidget,
@@ -37,8 +38,8 @@ export function StudentDashboardView({
       <PageHeader
         title={`Welcome back, ${studentName}`}
         subtitle={`Student Portal • Department of ${departmentName}${
-          batch ? ` (Batch ${batch})` : ""
-        }${level && term ? ` • Level ${level}, Term ${term}` : ""}`}
+          batch ? ` (${formatSeries(batch)})` : ""
+        }${level && term ? ` • ${formatYearSemester(level, term)}` : ""}`}
         actions={
           <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
             Even Term 2026

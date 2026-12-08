@@ -5,6 +5,7 @@ import { assertCanViewOffering } from "@/lib/auth/guards";
 import { formatAuthError, NotFoundError } from "@/lib/auth/errors";
 import { prisma } from "@/lib/prisma";
 import { formatDhaka } from "@/lib/datetime";
+import { formatSeries, formatYearSemester } from "@/lib/academic-format";
 import {
   getStudentGradebookData,
   getTeacherGradebookData,
@@ -43,7 +44,7 @@ export async function GET(
           select: {
             name: true,
             studentProfile: {
-              select: { studentId: true, batch: true },
+              select: { studentId: true, batch: true, level: true, term: true },
             },
           },
         }),
@@ -75,6 +76,22 @@ export async function GET(
           })`,
         },
       ];
+
+      if (studentUser.studentProfile) {
+        metadata.push(
+          {
+            label: "Series",
+            value: formatSeries(studentUser.studentProfile.batch),
+          },
+          {
+            label: "Year & Semester",
+            value: formatYearSemester(
+              studentUser.studentProfile.level,
+              studentUser.studentProfile.term
+            ),
+          }
+        );
+      }
 
       if (
         data.showClassAverageToStudents &&

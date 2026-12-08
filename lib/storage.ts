@@ -1,6 +1,74 @@
-import crypto from "crypto";
+import fs from "fs/promises";
+import path from "path";
 import { prisma } from "@/lib/prisma";
 import { env } from "@/lib/env";
+
+export const LOCAL_STORAGE_URL_PREFIX = "local-storage://";
+const LOCAL_UPLOADS_DIR = path.resolve(process.cwd(), ".local-uploads");
+
+const PLACEHOLDER_URL_RE =
+  /your-project|example\.supabase\.co|placeholder|dummy|fake|changeme|localhost|127\.0\.0\.1/i;
+const PLACEHOLDER_KEY_RE =
+  /your-supabase|your-service|placeholder|dummy|fake|changeme|example/i;
+
+/**
+ * Returns true ONLY when SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is missing or placeholder.
+ * When real Supabase credentials are configured, returns false so Supabase Storage is used untouched.
+ */
+export function isLocalStorageFallbackEnabled(): boolean {
+  const supabaseUrl = (process.env.SUPABASE_URL ?? env.SUPABASE_URL ?? "").trim();
+  const serviceKey = (
+    process.env.SUPABASE_SERVICE_ROLE_KEY ??
+    env.SUPABASE_SERVICE_ROLE_KEY ??
+    ""
+  ).trim();
+
+  if (!supabaseUrl || !serviceKey) {
+    return true;
+  }
+
+  try {
+    const parsed = new URL(supabaseUrl);
+    if (!parsed.hostname || PLACEHOLDER_URL_RE.test(parsed.hostname)) {
+      return true;
+    }
+  } catch {
+    return true;
+  }
+
+  if (serviceKey.length < 32 || PLACEHOLDER_KEY_RE.test(serviceKey)) {
+    return true;
+  }
+
+  return false;
+}
+
+function resolveLocalStoragePath(fileKey: string): string {
+  const cleaned = fileKey.replace(/\\/g, "/").replace(/^\/+/, "");
+  if (!cleaned || cleaned.includes("\0")) {
+    throw new Error("Invalid storage file key.");
+  }
+
+  const normalized = path.posix.normalize(cleaned);
+  if (
+    !normalized ||
+    normalized === "." ||
+    normalized === ".." ||
+    normalized.startsWith("../")
+  ) {
+    throw new Error("Invalid storage file key.");
+  }
+
+  const resolved = path.resolve(LOCAL_UPLOADS_DIR, normalized);
+  if (
+    resolved === LOCAL_UPLOADS_DIR ||
+    !resolved.startsWith(`${LOCAL_UPLOADS_DIR}${path.sep}`)
+  ) {
+    throw new Error("Invalid storage file key.");
+  }
+
+  return resolved;
+}
 
 export const ALLOWED_EXTENSIONS = new Set([
   // Documents
@@ -321,7 +389,8 @@ export async function validateMaterialFile(
 }
 
 /**
- * Uploads a validated buffer to the private Supabase Storage bucket.
+ * Uploads a validated buffer to the private Supabase Storage bucket
+ * (or stores locally under .local-uploads/ when Supabase credentials are placeholders).
  * Never exposes the service key to the client.
  */
 export async function uploadToSupabaseBucket(
@@ -329,9 +398,27 @@ export async function uploadToSupabaseBucket(
   buffer: Buffer | Uint8Array,
   mime: string
 ): Promise<{ success: boolean; error?: string }> {
+  const body = Buffer.isBuffer(buffer) ? buffer : Buffer.from(buffer);
+
+  if (isLocalStorageFallbackEnabled()) {
+    try {
+      const targetPath = resolveLocalStoragePath(fileKey);
+      await fs.mkdir(path.dirname(targetPath), { recursive: true });
+      await fs.writeFile(targetPath, body);
+      return { success: true };
+    } catch (err: unknown) {
+      return {
+        success: false,
+        error:
+          err instanceof Error
+            ? err.message
+            : "Failed to save file to local storage.",
+      };
+    }
+  }
+
   try {
     const url = `${env.SUPABASE_URL}/storage/v1/object/${env.SUPABASE_BUCKET}/${fileKey}`;
-    const body = Buffer.isBuffer(buffer) ? buffer : Buffer.from(buffer);
 
     const res = await fetch(url, {
       method: "POST",
@@ -362,12 +449,19 @@ export async function uploadToSupabaseBucket(
 }
 
 /**
- * Generates a short-lived (default 60-second) signed URL to download a file from the private bucket.
+ * Generates a short-lived (default 60-second) signed URL to download a file from the private bucket,
+ * or returns a local-storage:// reference when using local filesystem fallback.
  */
 export async function getSignedDownloadUrl(
   fileKey: string,
   expiresInSeconds: number = 60
 ): Promise<string> {
+  if (isLocalStorageFallbackEnabled()) {
+    const targetPath = resolveLocalStoragePath(fileKey);
+    await fs.access(targetPath);
+    return `${LOCAL_STORAGE_URL_PREFIX}${fileKey}`;
+  }
+
   const signUrl = `${env.SUPABASE_URL}/storage/v1/object/sign/${env.SUPABASE_BUCKET}/${fileKey}`;
 
   const res = await fetch(signUrl, {
@@ -390,9 +484,59 @@ export async function getSignedDownloadUrl(
 }
 
 /**
- * Deletes a file from the private Supabase Storage bucket.
+ * Reads bytes for a locally stored file when using local filesystem fallback.
+ */
+export async function readFromLocalStorage(fileKey: string): Promise<Buffer> {
+  const targetPath = resolveLocalStoragePath(fileKey);
+  return fs.readFile(targetPath);
+}
+
+/**
+ * Streams a locally stored file directly from an authorized download Route Handler.
+ */
+export async function createLocalFileDownloadResponse(
+  fileKey: string,
+  originalName: string,
+  mime?: string | null
+): Promise<Response> {
+  const fileBuffer = await readFromLocalStorage(fileKey);
+  const safeName = sanitizeDisplayName(originalName).replace(/"/g, "_");
+
+  return new Response(new Uint8Array(fileBuffer), {
+    status: 200,
+    headers: {
+      "Content-Type": mime || "application/octet-stream",
+      "Content-Disposition": `inline; filename="${safeName}"`,
+      "Content-Length": String(fileBuffer.length),
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+}
+
+/**
+ * Deletes a file from the private Supabase Storage bucket (or local fallback directory).
  */
 export async function deleteFromSupabaseBucket(fileKey: string): Promise<void> {
+  if (isLocalStorageFallbackEnabled()) {
+    try {
+      const targetPath = resolveLocalStoragePath(fileKey);
+      await fs.unlink(targetPath);
+    } catch (err: unknown) {
+      if (
+        !(
+          err &&
+          typeof err === "object" &&
+          "code" in err &&
+          err.code === "ENOENT"
+        )
+      ) {
+        console.error(`Failed to delete local fallback file: ${fileKey}`, err);
+      }
+    }
+    return;
+  }
+
   try {
     const url = `${env.SUPABASE_URL}/storage/v1/object/${env.SUPABASE_BUCKET}/${fileKey}`;
 
