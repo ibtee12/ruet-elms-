@@ -5,7 +5,8 @@ import { formatDhaka } from "@/lib/datetime";
 export type CalendarEventType =
   | "ASSIGNMENT_DEADLINE"
   | "QUIZ_WINDOW"
-  | "ANNOUNCEMENT";
+  | "ANNOUNCEMENT"
+  | "DEPARTMENT_EVENT";
 
 export interface CalendarEvent {
   id: string;
@@ -19,7 +20,28 @@ export interface CalendarEvent {
   courseCode?: string;
   courseTitle?: string;
   offeringId?: string;
+  departmentId?: string;
+  location?: string | null;
   link: string;
+}
+
+export interface ManageableDepartmentOption {
+  id: string;
+  code: string;
+  name: string;
+}
+
+export interface ManageableDepartmentEvent {
+  id: string;
+  departmentId: string;
+  departmentCode: string;
+  departmentName: string;
+  title: string;
+  description: string | null;
+  startAt: string;
+  endAt: string;
+  location: string | null;
+  createdByName: string;
 }
 
 export interface UserCourseOption {
@@ -184,42 +206,48 @@ export async function getCalendarData(
     }
   }
 
-  // If user has no offerings and no department, return early
-  if (offeringIds.length === 0 && !departmentId) {
+  // If user has no offerings and no department (and is not SUPER_ADMIN), return early
+  if (offeringIds.length === 0 && !departmentId && userRole !== Role.SUPER_ADMIN) {
     return { events: [], courses: courseOptions, userRole };
   }
 
   // 1. Fetch published assignments (drafts never appear)
-  const assignments = await prisma.assignment.findMany({
-    where: {
-      offeringId: { in: offeringIds },
-      published: true,
-    },
-    include: {
-      offering: {
-        include: {
-          course: { select: { code: true, title: true } },
-        },
-      },
-    },
-    orderBy: { deadline: "asc" },
-  });
+  const assignments =
+    offeringIds.length > 0
+      ? await prisma.assignment.findMany({
+          where: {
+            offeringId: { in: offeringIds },
+            published: true,
+          },
+          include: {
+            offering: {
+              include: {
+                course: { select: { code: true, title: true } },
+              },
+            },
+          },
+          orderBy: { deadline: "asc" },
+        })
+      : [];
 
   // 2. Fetch published quizzes (drafts never appear)
-  const quizzes = await prisma.quiz.findMany({
-    where: {
-      offeringId: { in: offeringIds },
-      published: true,
-    },
-    include: {
-      offering: {
-        include: {
-          course: { select: { code: true, title: true } },
-        },
-      },
-    },
-    orderBy: { startAt: "asc" },
-  });
+  const quizzes =
+    offeringIds.length > 0
+      ? await prisma.quiz.findMany({
+          where: {
+            offeringId: { in: offeringIds },
+            published: true,
+          },
+          include: {
+            offering: {
+              include: {
+                course: { select: { code: true, title: true } },
+              },
+            },
+          },
+          orderBy: { startAt: "asc" },
+        })
+      : [];
 
   // 3. Fetch announcements (scoped to department or user's offerings)
   const announcementWhere: {
@@ -254,6 +282,23 @@ export async function getCalendarData(
         orderBy: { createdAt: "desc" },
       })
     : [];
+
+  // 4. Fetch department-scoped events (SUPER_ADMIN sees all; others scoped to their department)
+  const departmentEvents =
+    userRole === Role.SUPER_ADMIN || departmentId
+      ? await prisma.departmentEvent.findMany({
+          where:
+            userRole === Role.SUPER_ADMIN
+              ? undefined
+              : { departmentId: departmentId! },
+          include: {
+            department: {
+              select: { code: true, name: true },
+            },
+          },
+          orderBy: { startAt: "asc" },
+        })
+      : [];
 
   const events: CalendarEvent[] = [];
 
@@ -331,6 +376,32 @@ export async function getCalendarData(
     });
   }
 
+  // Map department events to calendar events
+  for (const de of departmentEvents) {
+    const timeDisplay =
+      de.startAt.getTime() === de.endAt.getTime()
+        ? formatDhaka(de.startAt, "time")
+        : getDhakaDateKey(de.startAt) === getDhakaDateKey(de.endAt)
+          ? `${formatDhaka(de.startAt, "time")} – ${formatDhaka(de.endAt, "time")}`
+          : `${formatDhaka(de.startAt, "short")} – ${formatDhaka(de.endAt, "short")}`;
+
+    events.push({
+      id: `dept-event-${de.id}`,
+      type: "DEPARTMENT_EVENT",
+      title: de.title,
+      description: de.description,
+      startDate: de.startAt.toISOString(),
+      endDate: de.endAt.toISOString(),
+      dhakaDateKey: getDhakaDateKey(de.startAt),
+      dhakaTimeDisplay: timeDisplay,
+      courseCode: de.department.code,
+      courseTitle: de.department.name,
+      departmentId: de.departmentId,
+      location: de.location,
+      link: "/calendar",
+    });
+  }
+
   // Sort events chronologically by startDate
   events.sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
 
@@ -339,6 +410,91 @@ export async function getCalendarData(
     courses: courseOptions,
     userRole,
   };
+}
+
+/**
+ * Fetches departments and department events manageable by DEPT_ADMIN or SUPER_ADMIN.
+ */
+export async function getDepartmentEventsManagementData(
+  userId: string,
+  userRole: Role
+): Promise<{
+  departments: ManageableDepartmentOption[];
+  events: ManageableDepartmentEvent[];
+}> {
+  if (userRole === Role.SUPER_ADMIN) {
+    const [departments, rawEvents] = await Promise.all([
+      prisma.department.findMany({
+        where: { isActive: true },
+        select: { id: true, code: true, name: true },
+        orderBy: { code: "asc" },
+      }),
+      prisma.departmentEvent.findMany({
+        include: {
+          department: { select: { code: true, name: true } },
+          createdBy: { select: { name: true } },
+        },
+        orderBy: { startAt: "asc" },
+      }),
+    ]);
+
+    return {
+      departments,
+      events: rawEvents.map((ev) => ({
+        id: ev.id,
+        departmentId: ev.departmentId,
+        departmentCode: ev.department.code,
+        departmentName: ev.department.name,
+        title: ev.title,
+        description: ev.description,
+        startAt: ev.startAt.toISOString(),
+        endAt: ev.endAt.toISOString(),
+        location: ev.location,
+        createdByName: ev.createdBy.name,
+      })),
+    };
+  }
+
+  if (userRole === Role.DEPT_ADMIN) {
+    const profile = await prisma.teacherProfile.findUnique({
+      where: { userId },
+      select: {
+        departmentId: true,
+        department: { select: { id: true, code: true, name: true } },
+      },
+    });
+
+    if (!profile) {
+      return { departments: [], events: [] };
+    }
+
+    const rawEvents = await prisma.departmentEvent.findMany({
+      where: { departmentId: profile.departmentId },
+      include: {
+        department: { select: { code: true, name: true } },
+        createdBy: { select: { name: true } },
+      },
+      orderBy: { startAt: "asc" },
+    });
+
+    return {
+      departments: [profile.department],
+      events: rawEvents.map((ev) => ({
+        id: ev.id,
+        departmentId: ev.departmentId,
+        departmentCode: ev.department.code,
+        departmentName: ev.department.name,
+        title: ev.title,
+        description: ev.description,
+        startAt: ev.startAt.toISOString(),
+        endAt: ev.endAt.toISOString(),
+        location: ev.location,
+        createdByName: ev.createdBy.name,
+      })),
+    };
+  }
+
+  return { departments: [], events: [] };
 }
 
 /**
@@ -388,6 +544,9 @@ export function generateICalendarFeed(
     lines.push(`SUMMARY:${escapeICalText(summary)}`);
     if (event.description) {
       lines.push(`DESCRIPTION:${escapeICalText(event.description)}`);
+    }
+    if (event.location) {
+      lines.push(`LOCATION:${escapeICalText(event.location)}`);
     }
     lines.push(`CATEGORIES:${event.type}`);
     lines.push("STATUS:CONFIRMED");

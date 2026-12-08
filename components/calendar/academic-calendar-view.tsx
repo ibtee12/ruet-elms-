@@ -9,6 +9,8 @@ import {
   FileCheck2,
   HelpCircle,
   Megaphone,
+  Building2,
+  MapPin,
   Download,
   Filter,
   Clock,
@@ -16,24 +18,35 @@ import {
   BookOpen,
   CalendarDays,
   ListFilter,
-  Layers,
 } from "lucide-react";
-import { formatDhaka, formatRelative } from "@/lib/datetime";
+import { formatDhaka } from "@/lib/datetime";
 import { cn } from "@/lib/utils";
 import type {
   CalendarEvent,
   CalendarEventType,
+  ManageableDepartmentEvent,
+  ManageableDepartmentOption,
   UserCourseOption,
 } from "@/services/calendar";
 import { getDhakaDateKey } from "@/services/calendar";
+import { DeptEventsManager } from "@/components/calendar/dept-events-manager";
 
 interface AcademicCalendarViewProps {
   events: CalendarEvent[];
   courses: UserCourseOption[];
   userRole: string;
+  manageableDepartments?: ManageableDepartmentOption[];
+  departmentEvents?: ManageableDepartmentEvent[];
 }
 
 type CalendarViewMode = "month" | "week" | "day" | "agenda";
+
+const EVENT_TYPE_ORDER: CalendarEventType[] = [
+  "ASSIGNMENT_DEADLINE",
+  "QUIZ_WINDOW",
+  "ANNOUNCEMENT",
+  "DEPARTMENT_EVENT",
+];
 
 const EVENT_TYPE_CONFIG: Record<
   CalendarEventType,
@@ -43,6 +56,7 @@ const EVENT_TYPE_CONFIG: Record<
     badgeClass: string;
     chipClass: string;
     textClass: string;
+    dotClass: string;
   }
 > = {
   ASSIGNMENT_DEADLINE: {
@@ -51,6 +65,7 @@ const EVENT_TYPE_CONFIG: Record<
     badgeClass: "bg-warning/15 text-[#854D0E] dark:bg-warning/20 dark:text-warning border-warning/40",
     chipClass: "bg-warning/20 border-warning/50 text-[#854D0E] dark:text-warning hover:bg-warning/30",
     textClass: "text-[#854D0E] dark:text-warning",
+    dotClass: "bg-warning",
   },
   QUIZ_WINDOW: {
     label: "Quiz Window",
@@ -58,6 +73,7 @@ const EVENT_TYPE_CONFIG: Record<
     badgeClass: "bg-primary/15 text-primary dark:bg-primary/20 dark:text-primary border-primary/40",
     chipClass: "bg-primary/20 border-primary/50 text-primary dark:text-primary hover:bg-primary/30",
     textClass: "text-primary dark:text-primary",
+    dotClass: "bg-primary",
   },
   ANNOUNCEMENT: {
     label: "Announcement",
@@ -65,6 +81,15 @@ const EVENT_TYPE_CONFIG: Record<
     badgeClass: "bg-info/15 text-info dark:bg-info/20 dark:text-info border-info/40",
     chipClass: "bg-info/20 border-info/50 text-info dark:text-info hover:bg-info/30",
     textClass: "text-info dark:text-info",
+    dotClass: "bg-info",
+  },
+  DEPARTMENT_EVENT: {
+    label: "Department Event",
+    icon: Building2,
+    badgeClass: "bg-violet-500/15 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300 border-violet-500/40",
+    chipClass: "bg-violet-500/20 border-violet-500/50 text-violet-700 dark:text-violet-300 hover:bg-violet-500/30",
+    textClass: "text-violet-700 dark:text-violet-300",
+    dotClass: "bg-violet-500",
   },
 };
 
@@ -72,23 +97,53 @@ export function AcademicCalendarView({
   events,
   courses,
   userRole,
+  manageableDepartments = [],
+  departmentEvents = [],
 }: AcademicCalendarViewProps) {
   // Current reference date in Dhaka
   const [currentDhakaDate, setCurrentDhakaDate] = React.useState<Date>(() => new Date());
   const [viewMode, setViewMode] = React.useState<CalendarViewMode>("month");
   const [selectedCourseOffering, setSelectedCourseOffering] = React.useState<string>("ALL");
+  const [enabledTypes, setEnabledTypes] = React.useState<Set<CalendarEventType>>(
+    () => new Set(EVENT_TYPE_ORDER)
+  );
   const [selectedEvent, setSelectedEvent] = React.useState<CalendarEvent | null>(null);
+  const [isDeptManagerOpen, setIsDeptManagerOpen] = React.useState(false);
+
+  const canManageDepartmentEvents =
+    (userRole === "DEPT_ADMIN" || userRole === "SUPER_ADMIN") &&
+    manageableDepartments.length > 0;
+
+  function toggleEventType(type: CalendarEventType) {
+    setEnabledTypes((prev) => {
+      const next = new Set(prev);
+      if (next.has(type)) {
+        next.delete(type);
+      } else {
+        next.add(type);
+      }
+      return next;
+    });
+  }
 
   // Compute Today's Dhaka date key
   const todayDhakaKey = React.useMemo(() => getDhakaDateKey(new Date()), []);
 
-  // Filter events by course
+  // Filter events by type and course
   const filteredEvents = React.useMemo(() => {
-    if (selectedCourseOffering === "ALL") {
-      return events;
-    }
-    return events.filter((e) => e.offeringId === selectedCourseOffering);
-  }, [events, selectedCourseOffering]);
+    return events.filter((e) => {
+      if (!enabledTypes.has(e.type)) {
+        return false;
+      }
+      if (
+        selectedCourseOffering !== "ALL" &&
+        e.offeringId !== selectedCourseOffering
+      ) {
+        return false;
+      }
+      return true;
+    });
+  }, [events, enabledTypes, selectedCourseOffering]);
 
   // Index events by Dhaka date key ("YYYY-MM-DD")
   const eventsByDate = React.useMemo(() => {
@@ -294,6 +349,18 @@ export function AcademicCalendarView({
             </select>
           </div>
 
+          {/* Manage Dept Events button (DEPT_ADMIN / SUPER_ADMIN) */}
+          {canManageDepartmentEvents && (
+            <button
+              type="button"
+              onClick={() => setIsDeptManagerOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-violet-500/10 border border-violet-500/30 text-violet-700 dark:text-violet-300 hover:bg-violet-500/20 transition-colors shadow-2xs"
+            >
+              <Building2 className="w-3.5 h-3.5" />
+              <span>Manage Dept Events</span>
+            </button>
+          )}
+
           {/* .ics export button */}
           <a
             href="/api/calendar/export"
@@ -307,23 +374,32 @@ export function AcademicCalendarView({
         </div>
       </div>
 
-      {/* Legend & View Mode Toggles */}
+      {/* Legend & Event Type Filter Toggles */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-surface p-3 sm:p-4 rounded-2xl border border-border">
-        {/* Legends */}
-        <div className="flex flex-wrap items-center gap-3 text-xs select-none">
-          <span className="text-muted font-medium">Legend:</span>
-          <div className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-warning" />
-            <span className="text-foreground">Assignment Deadline</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-primary" />
-            <span className="text-foreground">Quiz Window</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-info" />
-            <span className="text-foreground">Announcement</span>
-          </div>
+        {/* Filterable Event Type Chips */}
+        <div className="flex flex-wrap items-center gap-2 text-xs select-none">
+          <span className="text-muted font-medium mr-1">Filter:</span>
+          {EVENT_TYPE_ORDER.map((eventType) => {
+            const cfg = EVENT_TYPE_CONFIG[eventType];
+            const active = enabledTypes.has(eventType);
+            return (
+              <button
+                key={eventType}
+                type="button"
+                onClick={() => toggleEventType(eventType)}
+                aria-pressed={active}
+                className={cn(
+                  "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-medium transition-all",
+                  active
+                    ? "bg-surface-muted/70 border-border text-foreground"
+                    : "bg-transparent border-border/50 text-muted opacity-50 line-through"
+                )}
+              >
+                <span className={cn("w-2.5 h-2.5 rounded-full", cfg.dotClass)} />
+                <span>{cfg.label}</span>
+              </button>
+            );
+          })}
         </div>
 
         {/* View Mode Switcher */}
@@ -595,18 +671,28 @@ export function AcademicCalendarView({
                         )}
                       </div>
                       <h4 className="text-sm font-bold text-foreground">{ev.title}</h4>
-                      <p className="text-xs text-muted flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5" />
-                        <span>{ev.dhakaTimeDisplay}</span>
-                      </p>
+                      <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
+                        <p className="flex items-center gap-1">
+                          <Clock className="w-3.5 h-3.5" />
+                          <span>{ev.dhakaTimeDisplay}</span>
+                        </p>
+                        {ev.location && (
+                          <p className="flex items-center gap-1">
+                            <MapPin className="w-3.5 h-3.5" />
+                            <span>{ev.location}</span>
+                          </p>
+                        )}
+                      </div>
                     </div>
-                    <Link
-                      href={ev.link}
-                      className="p-2 rounded-lg text-primary hover:bg-primary/10 transition-colors"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <ExternalLink className="w-4 h-4" />
-                    </Link>
+                    {ev.link !== "/calendar" && (
+                      <Link
+                        href={ev.link}
+                        className="p-2 rounded-lg text-primary hover:bg-primary/10 transition-colors"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <ExternalLink className="w-4 h-4" />
+                      </Link>
+                    )}
                   </div>
                 );
               })}
@@ -685,20 +771,30 @@ export function AcademicCalendarView({
                           <h4 className="text-xs sm:text-sm font-bold text-foreground truncate">
                             {ev.title}
                           </h4>
-                          <p className="text-[11px] text-muted flex items-center gap-1">
-                            <Clock className="w-3 h-3" />
-                            <span>{ev.dhakaTimeDisplay}</span>
-                          </p>
+                          <div className="flex flex-wrap items-center gap-2.5 text-[11px] text-muted">
+                            <p className="flex items-center gap-1">
+                              <Clock className="w-3 h-3" />
+                              <span>{ev.dhakaTimeDisplay}</span>
+                            </p>
+                            {ev.location && (
+                              <p className="flex items-center gap-1 truncate">
+                                <MapPin className="w-3 h-3 shrink-0" />
+                                <span className="truncate">{ev.location}</span>
+                              </p>
+                            )}
+                          </div>
                         </div>
 
-                        <Link
-                          href={ev.link}
-                          onClick={(e) => e.stopPropagation()}
-                          className="p-2 rounded-lg text-primary hover:bg-primary/10 transition-colors shrink-0"
-                          title="Open item"
-                        >
-                          <ExternalLink className="w-4 h-4" />
-                        </Link>
+                        {ev.link !== "/calendar" && (
+                          <Link
+                            href={ev.link}
+                            onClick={(e) => e.stopPropagation()}
+                            className="p-2 rounded-lg text-primary hover:bg-primary/10 transition-colors shrink-0"
+                            title="Open item"
+                          >
+                            <ExternalLink className="w-4 h-4" />
+                          </Link>
+                        )}
                       </div>
                     );
                   })}
@@ -739,7 +835,11 @@ export function AcademicCalendarView({
             <div className="space-y-2.5 text-xs sm:text-sm">
               {selectedEvent.courseCode && (
                 <div className="flex items-center gap-2 text-foreground font-medium">
-                  <BookOpen className="w-4 h-4 text-muted shrink-0" />
+                  {selectedEvent.type === "DEPARTMENT_EVENT" ? (
+                    <Building2 className="w-4 h-4 text-muted shrink-0" />
+                  ) : (
+                    <BookOpen className="w-4 h-4 text-muted shrink-0" />
+                  )}
                   <span>
                     {selectedEvent.courseCode} — {selectedEvent.courseTitle}
                   </span>
@@ -752,6 +852,13 @@ export function AcademicCalendarView({
                   {formatDhaka(selectedEvent.startDate, "full")} ({selectedEvent.dhakaTimeDisplay})
                 </span>
               </div>
+
+              {selectedEvent.location && (
+                <div className="flex items-center gap-2 text-foreground">
+                  <MapPin className="w-4 h-4 text-muted shrink-0" />
+                  <span>{selectedEvent.location}</span>
+                </div>
+              )}
 
               {selectedEvent.description && (
                 <div className="p-3 rounded-xl bg-surface-muted border border-border text-xs text-muted leading-relaxed max-h-32 overflow-y-auto">
@@ -768,16 +875,27 @@ export function AcademicCalendarView({
               >
                 Close
               </button>
-              <Link
-                href={selectedEvent.link}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-primary text-primary-foreground hover:bg-primary-hover shadow-xs transition-colors"
-              >
-                <span>Open Item</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </Link>
+              {selectedEvent.link !== "/calendar" && (
+                <Link
+                  href={selectedEvent.link}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-primary text-primary-foreground hover:bg-primary-hover shadow-xs transition-colors"
+                >
+                  <span>Open Item</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </Link>
+              )}
             </div>
           </div>
         </div>
+      )}
+
+      {canManageDepartmentEvents && (
+        <DeptEventsManager
+          open={isDeptManagerOpen}
+          onOpenChange={setIsDeptManagerOpen}
+          departments={manageableDepartments}
+          events={departmentEvents}
+        />
       )}
     </div>
   );

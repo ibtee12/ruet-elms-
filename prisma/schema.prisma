@@ -161,6 +161,7 @@ model User {
   materialRatings            MaterialRating[]
   feedbackSubmissions        CourseFeedbackSubmission[]
   lectureNotes               LectureNote[]
+  departmentEvents           DepartmentEvent[]
 
   @@index([role])
   @@index([isActive])
@@ -215,6 +216,7 @@ model Department {
   studentProfiles StudentProfile[]
   teacherProfiles TeacherProfile[]
   announcements   Announcement[]
+  departmentEvents DepartmentEvent[]
 }
 
 model Course {
@@ -948,4 +950,25 @@ model LectureNote {
 
   @@index([authorId, updatedAt])
   @@index([offeringId, visibility])
+}
+
+// ----------------------------------------------------
+// DEPARTMENT ACADEMIC EVENTS
+// ----------------------------------------------------
+
+model DepartmentEvent {
+  id           String     @id @default(cuid())
+  departmentId String
+  department   Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  title        String
+  description  String?    @db.Text
+  startAt      DateTime
+  endAt        DateTime
+  location     String?
+  createdById  String
+  createdBy    User       @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@index([departmentId, startAt])
 }
