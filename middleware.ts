@@ -28,6 +28,7 @@ export async function middleware(request: NextRequest) {
   // 2. Public auth and error pages (unauthenticated homepage "/" is allowed after checking forced password change)
   if (
     pathname === "/login" ||
+    pathname === "/signup" ||
     pathname === "/forgot-password" ||
     pathname.startsWith("/reset-password") ||
     pathname === "/forbidden"
