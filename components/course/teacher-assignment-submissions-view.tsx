@@ -23,6 +23,7 @@ import {
   Award,
   ChevronRight,
   Lock,
+  Download,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -114,8 +115,8 @@ export function TeacherAssignmentSubmissionsView({
 
   return (
     <div className="space-y-6">
-      {/* Back button */}
-      <div>
+      {/* Back button & Export PDF */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           href={`/teach/${data.offeringId}/assignments`}
           className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors group"
@@ -123,6 +124,15 @@ export function TeacherAssignmentSubmissionsView({
           <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
           <span>Back to Assignments</span>
         </Link>
+
+        <a
+          href={`/api/teach/${data.offeringId}/assignments/${assignment.id}/report`}
+          download
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface border border-border text-foreground hover:bg-surface-muted transition-colors shadow-2xs"
+        >
+          <Download className="w-3.5 h-3.5 text-primary" />
+          <span>Export PDF</span>
+        </a>
       </div>
 
       {/* Top Header Card */}
