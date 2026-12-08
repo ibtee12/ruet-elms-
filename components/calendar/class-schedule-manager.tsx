@@ -21,7 +21,7 @@ import {
   getDhakaDateKey,
   type ManageableClassSchedule,
   type ManageableOfferingOption,
-} from "@/services/calendar";
+} from "@/lib/calendar-utils";
 
 interface ClassScheduleManagerProps {
   open: boolean;

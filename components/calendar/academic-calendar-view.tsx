@@ -30,8 +30,8 @@ import type {
   ManageableDepartmentOption,
   ManageableOfferingOption,
   UserCourseOption,
-} from "@/services/calendar";
-import { getDhakaDateKey } from "@/services/calendar";
+} from "@/lib/calendar-utils";
+import { getDhakaDateKey } from "@/lib/calendar-utils";
 import { DeptEventsManager } from "@/components/calendar/dept-events-manager";
 import { ClassScheduleManager } from "@/components/calendar/class-schedule-manager";
 

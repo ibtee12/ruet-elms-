@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import type {
   ManageableDepartmentEvent,
   ManageableDepartmentOption,
-} from "@/services/calendar";
+} from "@/lib/calendar-utils";
 
 interface DeptEventsManagerProps {
   open: boolean;
