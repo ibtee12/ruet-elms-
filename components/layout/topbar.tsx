@@ -8,6 +8,7 @@ import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { LogoutButton } from "@/components/shared/logout-button";
 import { Avatar } from "@/components/shared/avatar";
 import { NotificationBellDropdown } from "@/components/notifications/notification-bell-dropdown";
+import { GlobalSearchBar } from "@/components/search/global-search-bar";
 import { Role } from "@prisma/client";
 
 interface TopbarProps {
@@ -53,6 +54,7 @@ export function Topbar({ user, onOpenMobileMenu }: TopbarProps) {
     if (pathname === "/grades") return "Academic Grades";
     if (pathname === "/calendar") return "Academic Calendar";
     if (pathname === "/notifications") return "Notifications";
+    if (pathname === "/search") return "Global Search";
     return "RUET ELMS";
   };
 
@@ -79,8 +81,10 @@ export function Topbar({ user, onOpenMobileMenu }: TopbarProps) {
         </div>
       </div>
 
-      {/* Right: Theme toggle, Notification bell, Avatar dropdown */}
+      {/* Right: Search, Theme toggle, Notification bell, Avatar dropdown */}
       <div className="flex items-center gap-2 sm:gap-3">
+        <GlobalSearchBar />
+
         {/* Theme Toggle */}
         <ThemeToggle />
 
