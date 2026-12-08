@@ -3,6 +3,7 @@ import { Metadata } from "next";
 import { Role } from "@prisma/client";
 import { requireRole } from "@/lib/auth/session";
 import { getStudentOfferingMaterialsData } from "@/services/materials";
+import { getMaterialRatingsMap } from "@/services/material-ratings";
 import { StudentMaterialsView } from "@/components/course/student-materials-view";
 
 export const metadata: Metadata = {
@@ -20,6 +21,15 @@ export default async function StudentCourseMaterialsPage({
 
   // Authorization check and scoped published materials query
   const materialsData = await getStudentOfferingMaterialsData(offeringId, caller.id);
+  const materialIds = materialsData.modules.flatMap((m) =>
+    m.materials.map((mat) => mat.id)
+  );
+  const initialRatings = await getMaterialRatingsMap(materialIds, caller.id);
 
-  return <StudentMaterialsView initialData={materialsData} />;
+  return (
+    <StudentMaterialsView
+      initialData={materialsData}
+      initialRatings={initialRatings}
+    />
+  );
 }

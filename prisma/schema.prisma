@@ -153,6 +153,7 @@ model User {
   attendanceRecords          AttendanceRecord[]
   supportTickets             SupportTicket[]
   supportMessages            SupportTicketMessage[]
+  materialRatings            MaterialRating[]
 
   @@index([role])
   @@index([isActive])
@@ -366,6 +367,7 @@ model Material {
   updatedAt    DateTime     @updatedAt
 
   progress MaterialProgress[]
+  ratings  MaterialRating[]
 
   @@index([moduleId])
   @@index([topicId])
@@ -381,6 +383,22 @@ model MaterialProgress {
   studentId   String
   student     User     @relation(fields: [studentId], references: [id], onDelete: Restrict)
   completedAt DateTime @default(now())
+
+  @@unique([materialId, studentId])
+  @@index([materialId])
+  @@index([studentId])
+}
+
+model MaterialRating {
+  id         String   @id @default(cuid())
+  materialId String
+  material   Material @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  studentId  String
+  student    User     @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  rating     Int
+  isHelpful  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   @@unique([materialId, studentId])
   @@index([materialId])

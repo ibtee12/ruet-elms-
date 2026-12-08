@@ -10,6 +10,8 @@ import {
 import { toggleMaterialProgressAction } from "@/actions/materials";
 import { ProgressBar } from "@/components/shared/progress-bar";
 import { EmptyState } from "@/components/shared/empty-state";
+import { MaterialRatingControl } from "@/components/course/material-rating-control";
+import { MaterialRatingSummary } from "@/services/material-ratings";
 import { toast } from "sonner";
 import {
   BookOpen,
@@ -34,9 +36,13 @@ import {
 
 interface StudentMaterialsViewProps {
   initialData: StudentOfferingMaterialsData;
+  initialRatings?: Record<string, MaterialRatingSummary>;
 }
 
-export function StudentMaterialsView({ initialData }: StudentMaterialsViewProps) {
+export function StudentMaterialsView({
+  initialData,
+  initialRatings,
+}: StudentMaterialsViewProps) {
   const [data, setData] = useState<StudentOfferingMaterialsData>(initialData);
   const [isPending, startTransition] = useTransition();
 
@@ -404,6 +410,11 @@ export function StudentMaterialsView({ initialData }: StudentMaterialsViewProps)
                               </span>
                             )}
                           </div>
+
+                          <MaterialRatingControl
+                            materialId={mat.id}
+                            initialSummary={initialRatings?.[mat.id]}
+                          />
                         </div>
 
                         {/* Open / Download Action Button */}
