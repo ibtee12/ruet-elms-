@@ -43,6 +43,12 @@ import {
   parseUsersCsv,
   ParsedCsvRow,
 } from "@/lib/csv/user-import";
+import {
+  formatSeries,
+  formatYearSemester,
+  SEMESTER_OPTIONS,
+  YEAR_OPTIONS,
+} from "@/lib/academic-format";
 import { CreateUserInput, EditUserInput } from "@/lib/validations/user";
 import { formatDhaka } from "@/lib/datetime";
 
@@ -574,7 +580,7 @@ export function UsersManager({
     },
     {
       key: "identifier",
-      header: "ID / Batch",
+      header: "ID / Series",
       render: (u) => {
         if (u.studentProfile) {
           return (
@@ -583,7 +589,11 @@ export function UsersManager({
                 {u.studentProfile.studentId}
               </span>
               <span className="text-muted block text-[11px]">
-                Batch {u.studentProfile.batch} (L-{u.studentProfile.level}, T-{u.studentProfile.term})
+                {formatSeries(u.studentProfile.batch)} •{" "}
+                {formatYearSemester(
+                  u.studentProfile.level,
+                  u.studentProfile.term
+                )}
               </span>
             </div>
           );
@@ -1055,13 +1065,14 @@ export function UsersManager({
                     />
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <div>
                       <label className="block text-muted font-medium mb-1">
-                        Batch
+                        Series
                       </label>
                       <Input
                         type="text"
+                        placeholder="e.g. 22"
                         value={formData.batch}
                         onChange={(e) =>
                           setFormData((prev) => ({
@@ -1074,7 +1085,7 @@ export function UsersManager({
                     </div>
                     <div>
                       <label className="block text-muted font-medium mb-1">
-                        Level
+                        Year
                       </label>
                       <select
                         value={formData.level}
@@ -1086,15 +1097,16 @@ export function UsersManager({
                         }
                         className="w-full h-10 px-2 rounded-md border border-border bg-background text-foreground"
                       >
-                        <option value={1}>1</option>
-                        <option value={2}>2</option>
-                        <option value={3}>3</option>
-                        <option value={4}>4</option>
+                        {YEAR_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
                       </select>
                     </div>
                     <div>
                       <label className="block text-muted font-medium mb-1">
-                        Term
+                        Semester
                       </label>
                       <select
                         value={formData.term}
@@ -1106,8 +1118,11 @@ export function UsersManager({
                         }
                         className="w-full h-10 px-2 rounded-md border border-border bg-background text-foreground"
                       >
-                        <option value={1}>1</option>
-                        <option value={2}>2</option>
+                        {SEMESTER_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
                       </select>
                     </div>
                   </div>
@@ -1267,13 +1282,14 @@ export function UsersManager({
                       required
                     />
                   </div>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <div>
                       <label className="block text-muted font-medium mb-1">
-                        Batch
+                        Series
                       </label>
                       <Input
                         type="text"
+                        placeholder="e.g. 22"
                         value={formData.batch}
                         onChange={(e) =>
                           setFormData((prev) => ({
@@ -1286,7 +1302,7 @@ export function UsersManager({
                     </div>
                     <div>
                       <label className="block text-muted font-medium mb-1">
-                        Level
+                        Year
                       </label>
                       <select
                         value={formData.level}
@@ -1298,15 +1314,16 @@ export function UsersManager({
                         }
                         className="w-full h-10 px-2 rounded-md border border-border bg-background text-foreground"
                       >
-                        <option value={1}>1</option>
-                        <option value={2}>2</option>
-                        <option value={3}>3</option>
-                        <option value={4}>4</option>
+                        {YEAR_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
                       </select>
                     </div>
                     <div>
                       <label className="block text-muted font-medium mb-1">
-                        Term
+                        Semester
                       </label>
                       <select
                         value={formData.term}
@@ -1318,8 +1335,11 @@ export function UsersManager({
                         }
                         className="w-full h-10 px-2 rounded-md border border-border bg-background text-foreground"
                       >
-                        <option value={1}>1</option>
-                        <option value={2}>2</option>
+                        {SEMESTER_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
                       </select>
                     </div>
                   </div>

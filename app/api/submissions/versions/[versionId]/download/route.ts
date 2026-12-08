@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { getSignedDownloadUrl } from "@/lib/storage";
+import {
+  createLocalFileDownloadResponse,
+  getSignedDownloadUrl,
+  LOCAL_STORAGE_URL_PREFIX,
+} from "@/lib/storage";
 import { Role } from "@prisma/client";
 
 export async function GET(
@@ -66,6 +70,13 @@ export async function GET(
 
   try {
     const signedUrl = await getSignedDownloadUrl(version.fileKey, 60);
+    if (signedUrl.startsWith(LOCAL_STORAGE_URL_PREFIX)) {
+      return await createLocalFileDownloadResponse(
+        version.fileKey,
+        version.originalName,
+        version.mime
+      );
+    }
     return NextResponse.redirect(signedUrl);
   } catch (err: unknown) {
     console.error("Failed to generate signed download URL for submission", err);

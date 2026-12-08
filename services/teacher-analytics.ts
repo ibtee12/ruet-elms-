@@ -6,6 +6,10 @@ import {
   getOfferingWeeklyActivity,
 } from "@/services/analytics";
 import { WeeklyActivitySummary } from "@/lib/analytics/weekly";
+import {
+  getOfferingAttendanceSummary,
+  OfferingAttendanceSummary,
+} from "@/services/attendance";
 
 export interface TeacherAnalyticsStatCards {
   enrolledStudents: number;
@@ -76,6 +80,7 @@ export interface TeacherOfferingAnalyticsData {
   strongestTopic: TopicPerformanceAnalyticsItem | null;
   weeklyActivity: WeeklyActivitySummary;
   students: TeacherAnalyticsStudentRow[];
+  attendanceSummary?: OfferingAttendanceSummary;
 }
 
 export interface DeptCourseStatsItem {
@@ -193,6 +198,11 @@ export async function getTeacherOfferingAnalytics(
       strongestTopic: null,
       weeklyActivity,
       students: [],
+      attendanceSummary: {
+        totalSessions: 0,
+        averagePercentage: 0,
+        lowAttendanceCount: 0,
+      },
     };
   }
 
@@ -459,7 +469,20 @@ export async function getTeacherOfferingAnalytics(
       : null;
 
   // 6. Weekly Activity for Class
-  const weeklyActivity = await getOfferingWeeklyActivity(offeringId, undefined, now);
+  const [weeklyActivity, attendanceSummary] = await Promise.all([
+    getOfferingWeeklyActivity(offeringId, undefined, now),
+    getOfferingAttendanceSummary(offeringId)
+      .then((res) =>
+        res.totalSessions === 0
+          ? { totalSessions: 0, averagePercentage: 0, lowAttendanceCount: 0 }
+          : res
+      )
+      .catch(() => ({
+        totalSessions: 0,
+        averagePercentage: 0,
+        lowAttendanceCount: 0,
+      })),
+  ]);
 
   return {
     offeringId,
@@ -477,6 +500,7 @@ export async function getTeacherOfferingAnalytics(
     strongestTopic,
     weeklyActivity,
     students,
+    attendanceSummary,
   };
 }
 

@@ -5,16 +5,20 @@ import { getToken } from "next-auth/jwt";
 export async function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
+  // 0. Always bypass NextAuth API endpoints (/api/auth, /api/auth/*) immediately
+  if (pathname === "/api/auth" || pathname.startsWith("/api/auth/")) {
+    return NextResponse.next();
+  }
+
   // In production, block the dev design-system showcase
   if (pathname.startsWith("/dev") && process.env.NODE_ENV === "production") {
     const forbiddenUrl = new URL("/forbidden", request.url);
     return NextResponse.redirect(forbiddenUrl);
   }
 
-  // 1. Static files, Next internals, icons, health check, and auth callbacks
+  // 1. Static files, Next internals, icons, and health/cron endpoints
   if (
     pathname.startsWith("/_next") ||
-    pathname.startsWith("/api/auth") ||
     pathname.startsWith("/api/health") ||
     pathname === "/api/cron" ||
     pathname.startsWith("/api/cron/") ||
@@ -25,10 +29,10 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // 2. Public auth and error pages, and public homepage
+  // 2. Public auth and error pages (unauthenticated homepage "/" is allowed after checking forced password change)
   if (
-    pathname === "/" ||
     pathname === "/login" ||
+    pathname === "/signup" ||
     pathname === "/forgot-password" ||
     pathname.startsWith("/reset-password") ||
     pathname === "/forbidden"
@@ -36,14 +40,22 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // 3. Retrieve user session token
+  // 3. Retrieve user session token (match lib/auth.ts cookie name/security on HTTP localhost vs HTTPS)
+  const useSecureCookies = process.env.NEXTAUTH_URL
+    ? process.env.NEXTAUTH_URL.startsWith("https://")
+    : process.env.NODE_ENV === "production";
+
   const token = await getToken({
     req: request,
     secret: process.env.NEXTAUTH_SECRET,
+    secureCookie: useSecureCookies,
   });
 
-  // 4. Unauthenticated users are redirected to /login with callbackUrl
-  if (!token) {
+  // 4. Unauthenticated (or invalidated/stripped) users can view "/" (landing page); all other protected routes redirect to /login
+  if (!token || !token.id) {
+    if (pathname === "/") {
+      return NextResponse.next();
+    }
     const callback = encodeURIComponent(pathname + (search || ""));
     const loginUrl = new URL(`/login?callbackUrl=${callback}`, request.url);
     return NextResponse.redirect(loginUrl);

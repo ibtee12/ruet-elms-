@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Eye, EyeOff, AlertCircle, UserCheck } from "lucide-react";
+import { Eye, EyeOff, AlertCircle, UserCheck, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 
@@ -30,6 +30,7 @@ function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl") || "/";
+  const isRegistered = searchParams.get("registered") === "1";
 
   const [identifier, setIdentifier] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -169,6 +170,21 @@ function LoginForm() {
           </p>
         </div>
 
+        {/* Success Alert Banner (after self-registration) */}
+        {isRegistered && !errorMessage && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="mb-5 p-3.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200 flex items-start gap-2.5 text-xs sm:text-sm"
+          >
+            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" />
+            <span className="font-semibold">
+              Account created successfully! Sign in with your Student ID or
+              university email.
+            </span>
+          </div>
+        )}
+
         {/* Error Alert Banner */}
         {errorMessage && (
           <div
@@ -266,6 +282,16 @@ function LoginForm() {
             Sign in
           </Button>
         </form>
+
+        <div className="mt-4 text-center text-xs sm:text-sm text-[#475569] dark:text-[#CBD5E1]">
+          Don&apos;t have an account?{" "}
+          <Link
+            href="/signup"
+            className="font-bold text-[#0B7D7C] dark:text-[#2DD4BF] hover:underline underline-offset-4"
+          >
+            Create account
+          </Link>
+        </div>
 
         {/* Demo Credentials Disclosure for Quick Seed Testing */}
         <div className="mt-6 pt-5 border-t border-slate-300/80 dark:border-white/15">

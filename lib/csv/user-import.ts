@@ -72,9 +72,15 @@ export function parseUsersCsv(
     };
   }
 
-  const rawHeaders = parseCsvLine(lines[0]).map((h) =>
-    h.toLowerCase().replace(/[^a-z0-9]/g, "")
-  );
+  const headerAliases: Record<string, string> = {
+    series: "batch",
+    year: "level",
+    semester: "term",
+  };
+  const rawHeaders = parseCsvLine(lines[0]).map((h) => {
+    const normalized = h.toLowerCase().replace(/[^a-z0-9]/g, "");
+    return headerAliases[normalized] ?? normalized;
+  });
 
   const studentRequiredHeaders = [
     "name",

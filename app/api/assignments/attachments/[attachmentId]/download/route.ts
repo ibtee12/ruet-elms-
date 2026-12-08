@@ -3,7 +3,11 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { canViewOffering } from "@/lib/auth/guards";
-import { getSignedDownloadUrl } from "@/lib/storage";
+import {
+  createLocalFileDownloadResponse,
+  getSignedDownloadUrl,
+  LOCAL_STORAGE_URL_PREFIX,
+} from "@/lib/storage";
 import { Role } from "@prisma/client";
 
 export async function GET(
@@ -61,6 +65,13 @@ export async function GET(
 
   try {
     const signedUrl = await getSignedDownloadUrl(attachment.fileKey, 60);
+    if (signedUrl.startsWith(LOCAL_STORAGE_URL_PREFIX)) {
+      return await createLocalFileDownloadResponse(
+        attachment.fileKey,
+        attachment.originalName,
+        attachment.mime
+      );
+    }
     return NextResponse.redirect(signedUrl);
   } catch (err: unknown) {
     console.error("Failed to generate signed download URL for assignment attachment", err);

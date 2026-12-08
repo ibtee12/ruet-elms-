@@ -25,6 +25,7 @@ import {
   ShieldAlert,
   BarChart3,
   Calendar,
+  ClipboardCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -144,6 +145,64 @@ export function TeacherAnalyticsView({ data }: TeacherAnalyticsViewProps) {
           />
         </div>
       </section>
+
+      {/* 1b. Class Attendance Overview */}
+      {data.attendanceSummary && (
+        <section
+          aria-labelledby="attendance-overview-heading"
+          className="rounded-2xl border border-border bg-surface p-5 sm:p-6 shadow-xs space-y-4"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-border/60">
+            <div className="flex items-center gap-2">
+              <ClipboardCheck className="w-5 h-5 text-primary" />
+              <h3
+                id="attendance-overview-heading"
+                className="text-base font-bold text-foreground"
+              >
+                Class Attendance Overview
+              </h3>
+            </div>
+
+            <Link
+              href={`/teach/${data.offeringId}/attendance`}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+            >
+              <span>Manage Attendance</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <StatCard
+              label="Total Sessions"
+              value={data.attendanceSummary.totalSessions}
+              icon={ClipboardCheck}
+              subtext="Recorded across sections"
+            />
+            <StatCard
+              label="Class Avg Attendance"
+              value={
+                data.attendanceSummary.totalSessions === 0
+                  ? "N/A"
+                  : `${data.attendanceSummary.averagePercentage}%`
+              }
+              icon={TrendingUp}
+              subtext="Present, late & excused mean"
+            />
+            <StatCard
+              label="Students Below 75%"
+              value={data.attendanceSummary.lowAttendanceCount}
+              icon={AlertTriangle}
+              subtext="Below attendance threshold"
+              className={
+                data.attendanceSummary.lowAttendanceCount > 0
+                  ? "border-rose-500/30 bg-rose-500/5"
+                  : ""
+              }
+            />
+          </div>
+        </section>
+      )}
 
       {/* 2. Charts Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

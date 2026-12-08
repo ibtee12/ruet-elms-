@@ -15,6 +15,8 @@ import {
   Megaphone,
   BarChart3,
   GraduationCap,
+  LifeBuoy,
+  NotebookPen,
   type LucideIcon,
 } from "lucide-react";
 
@@ -32,8 +34,10 @@ export const ROLE_NAVIGATION: Record<Role, NavItem[]> = {
     { title: "Assignments", href: "/assignments", icon: FileCheck2 },
     { title: "Quizzes", href: "/quizzes", icon: HelpCircle },
     { title: "Grades", href: "/grades", icon: Award },
+    { title: "Notes", href: "/notes", icon: NotebookPen },
     { title: "Calendar", href: "/calendar", icon: Calendar },
     { title: "Notifications", href: "/notifications", icon: Bell },
+    { title: "Support", href: "/support", icon: LifeBuoy },
     { title: "Profile", href: "/profile", icon: User },
   ],
   TEACHER: [
@@ -44,6 +48,7 @@ export const ROLE_NAVIGATION: Record<Role, NavItem[]> = {
     { title: "Gradebook", href: "/teach/gradebook", icon: Award },
     { title: "Calendar", href: "/calendar", icon: Calendar },
     { title: "Notifications", href: "/notifications", icon: Bell },
+    { title: "Support", href: "/support", icon: LifeBuoy },
     { title: "Profile", href: "/profile", icon: User },
   ],
   DEPT_ADMIN: [
@@ -54,6 +59,7 @@ export const ROLE_NAVIGATION: Record<Role, NavItem[]> = {
     { title: "Announcements", href: "/dept/announcements", icon: Megaphone },
     { title: "Stats", href: "/dept/stats", icon: BarChart3 },
     { title: "Audit Logs", href: "/dept/audit-logs", icon: ShieldCheck },
+    { title: "Support", href: "/support", icon: LifeBuoy },
     { title: "Profile", href: "/profile", icon: User },
   ],
   SUPER_ADMIN: [
@@ -63,6 +69,7 @@ export const ROLE_NAVIGATION: Record<Role, NavItem[]> = {
     { title: "Courses", href: "/admin/courses", icon: BookOpen },
     { title: "Audit Logs", href: "/admin/audit-logs", icon: ShieldCheck },
     { title: "Settings", href: "/admin/settings", icon: Settings },
+    { title: "Support", href: "/support", icon: LifeBuoy },
     { title: "Profile", href: "/profile", icon: User },
   ],
 };

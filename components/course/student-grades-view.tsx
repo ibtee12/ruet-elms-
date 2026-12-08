@@ -13,6 +13,7 @@ import {
   TrendingUp,
   Info,
   ExternalLink,
+  Download,
 } from "lucide-react";
 
 interface StudentGradesViewProps {
@@ -41,10 +42,18 @@ export function StudentGradesView({ data }: StudentGradesViewProps) {
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs px-3 py-1 rounded-full font-medium bg-muted text-muted-foreground border border-border">
               {gradedAssignments.length} of {data.assignments.length} Graded
             </span>
+            <a
+              href={`/api/courses/${data.offeringId}/grades/pdf`}
+              download
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface border border-border text-foreground hover:bg-surface-muted transition-colors shadow-2xs"
+            >
+              <Download className="w-3.5 h-3.5 text-primary" />
+              <span>Export PDF</span>
+            </a>
           </div>
         </div>
 

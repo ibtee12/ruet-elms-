@@ -14,6 +14,9 @@ import {
   Megaphone,
   Users,
   BarChart3,
+  ClipboardCheck,
+  Star,
+  NotebookPen,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -46,6 +49,16 @@ export function WorkspaceTabBar({ offeringId, portal }: WorkspaceTabBarProps) {
       icon: FileText,
     },
     {
+      label: "Notes",
+      href: `/courses/${offeringId}/notes`,
+      icon: NotebookPen,
+    },
+    {
+      label: "Attendance",
+      href: `/courses/${offeringId}/attendance`,
+      icon: ClipboardCheck,
+    },
+    {
       label: "Assignments",
       href: `/courses/${offeringId}/assignments`,
       icon: FileCheck2,
@@ -69,6 +82,11 @@ export function WorkspaceTabBar({ offeringId, portal }: WorkspaceTabBarProps) {
       label: "My Progress",
       href: `/courses/${offeringId}/progress`,
       icon: TrendingUp,
+    },
+    {
+      label: "Feedback",
+      href: `/courses/${offeringId}/feedback`,
+      icon: Star,
     },
   ];
 
@@ -110,6 +128,11 @@ export function WorkspaceTabBar({ offeringId, portal }: WorkspaceTabBarProps) {
       icon: Users,
     },
     {
+      label: "Attendance",
+      href: `/teach/${offeringId}/attendance`,
+      icon: ClipboardCheck,
+    },
+    {
       label: "Gradebook",
       href: `/teach/${offeringId}/gradebook`,
       icon: Award,
@@ -118,6 +141,11 @@ export function WorkspaceTabBar({ offeringId, portal }: WorkspaceTabBarProps) {
       label: "Analytics",
       href: `/teach/${offeringId}/analytics`,
       icon: BarChart3,
+    },
+    {
+      label: "Feedback",
+      href: `/teach/${offeringId}/feedback`,
+      icon: Star,
     },
   ];
 

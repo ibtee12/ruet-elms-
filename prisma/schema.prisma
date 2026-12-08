@@ -85,6 +85,38 @@ enum RiskLevel {
   HIGH
 }
 
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  EXCUSED
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+}
+
+enum TicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum TicketCategory {
+  TECHNICAL
+  ACADEMIC
+  ENROLLMENT
+  ACCOUNT
+  OTHER
+}
+
+enum NoteVisibility {
+  PRIVATE
+  COURSE_SHARED
+}
+
 // ----------------------------------------------------
 // USER & PROFILES
 // ----------------------------------------------------
@@ -122,6 +154,14 @@ model User {
   analyticsSnapshots AnalyticsSnapshot[]
   tokenVersion       Int                 @default(1)
   passwordResetTokens PasswordResetToken[]
+  recordedAttendanceSessions AttendanceSession[]
+  attendanceRecords          AttendanceRecord[]
+  supportTickets             SupportTicket[]
+  supportMessages            SupportTicketMessage[]
+  materialRatings            MaterialRating[]
+  feedbackSubmissions        CourseFeedbackSubmission[]
+  lectureNotes               LectureNote[]
+  departmentEvents           DepartmentEvent[]
 
   @@index([role])
   @@index([isActive])
@@ -176,6 +216,7 @@ model Department {
   studentProfiles StudentProfile[]
   teacherProfiles TeacherProfile[]
   announcements   Announcement[]
+  departmentEvents DepartmentEvent[]
 }
 
 model Course {
@@ -222,6 +263,10 @@ model CourseOffering {
   quizzes            Quiz[]
   threads            Thread[]
   analyticsSnapshots AnalyticsSnapshot[]
+  attendanceSessions AttendanceSession[]
+  feedbackForm       CourseFeedbackForm?
+  lectureNotes       LectureNote[]
+  classSchedules     ClassSchedule[]
 
   @@index([courseId])
   @@index([status])
@@ -237,7 +282,9 @@ model Section {
   createdAt  DateTime       @default(now())
   updatedAt  DateTime       @updatedAt
 
-  enrollments Enrollment[]
+  enrollments        Enrollment[]
+  attendanceSessions AttendanceSession[]
+  classSchedules     ClassSchedule[]
 
   @@unique([offeringId, name])
   @@index([offeringId])
@@ -333,6 +380,8 @@ model Material {
   updatedAt    DateTime     @updatedAt
 
   progress MaterialProgress[]
+  ratings  MaterialRating[]
+  lectureNotes LectureNote[]
 
   @@index([moduleId])
   @@index([topicId])
@@ -348,6 +397,22 @@ model MaterialProgress {
   studentId   String
   student     User     @relation(fields: [studentId], references: [id], onDelete: Restrict)
   completedAt DateTime @default(now())
+
+  @@unique([materialId, studentId])
+  @@index([materialId])
+  @@index([studentId])
+}
+
+model MaterialRating {
+  id         String   @id @default(cuid())
+  materialId String
+  material   Material @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  studentId  String
+  student    User     @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  rating     Int
+  isHelpful  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   @@unique([materialId, studentId])
   @@index([materialId])
@@ -742,4 +807,192 @@ model PasswordResetToken {
 
   @@index([tokenHash])
   @@index([userId, expiresAt])
+}
+
+// ----------------------------------------------------
+// ATTENDANCE TRACKING
+// ----------------------------------------------------
+
+model AttendanceSession {
+  id           String             @id @default(cuid())
+  offeringId   String
+  offering     CourseOffering     @relation(fields: [offeringId], references: [id], onDelete: Restrict)
+  sectionId    String
+  section      Section            @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  date         DateTime           @db.Date
+  sessionNo    Int                @default(1)
+  topic        String?
+  recordedById String
+  recordedBy   User               @relation(fields: [recordedById], references: [id], onDelete: Restrict)
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  records AttendanceRecord[]
+
+  @@unique([sectionId, date, sessionNo])
+  @@index([offeringId, date])
+  @@index([sectionId, date])
+}
+
+model AttendanceRecord {
+  id        String            @id @default(cuid())
+  sessionId String
+  session   AttendanceSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  studentId String
+  student   User              @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  status    AttendanceStatus
+  note      String?
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  @@unique([sessionId, studentId])
+  @@index([sessionId])
+  @@index([studentId])
+}
+
+// ----------------------------------------------------
+// HELP & SUPPORT TICKETS
+// ----------------------------------------------------
+
+model SupportTicket {
+  id          String         @id @default(cuid())
+  ticketNo    Int            @unique @default(autoincrement())
+  subject     String
+  description String         @db.Text
+  category    TicketCategory
+  priority    TicketPriority @default(MEDIUM)
+  status      TicketStatus   @default(OPEN)
+  createdById String
+  createdBy   User           @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  resolvedAt  DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  messages SupportTicketMessage[]
+
+  @@index([status, priority])
+  @@index([createdById])
+}
+
+model SupportTicketMessage {
+  id        String        @id @default(cuid())
+  ticketId  String
+  ticket    SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User          @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  body      String        @db.Text
+  createdAt DateTime      @default(now())
+
+  @@index([ticketId, createdAt])
+}
+
+// ----------------------------------------------------
+// ANONYMOUS COURSE FEEDBACK
+// ----------------------------------------------------
+
+model CourseFeedbackForm {
+  id                         String   @id @default(cuid())
+  offeringId                 String   @unique
+  offering                   CourseOffering @relation(fields: [offeringId], references: [id], onDelete: Restrict)
+  title                      String   @default("End-of-Term Course Evaluation")
+  description                String?  @db.Text
+  isOpen                     Boolean  @default(false)
+  minResponsesToShowComments Int      @default(3)
+  createdAt                  DateTime @default(now())
+  updatedAt                  DateTime @updatedAt
+
+  submissions CourseFeedbackSubmission[]
+  responses   CourseFeedbackResponse[]
+}
+
+model CourseFeedbackSubmission {
+  id          String             @id @default(cuid())
+  formId      String
+  form        CourseFeedbackForm @relation(fields: [formId], references: [id], onDelete: Cascade)
+  studentId   String
+  student     User               @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  submittedAt DateTime           @default(now())
+
+  @@unique([formId, studentId])
+  @@index([formId])
+  @@index([studentId])
+}
+
+model CourseFeedbackResponse {
+  id             String             @id @default(cuid())
+  formId         String
+  form           CourseFeedbackForm @relation(fields: [formId], references: [id], onDelete: Cascade)
+  overallRating  Int
+  contentRating  Int
+  teachingRating Int
+  workloadRating Int
+  comment        String?            @db.Text
+  createdAt      DateTime           @default(now())
+
+  @@index([formId])
+}
+
+// ----------------------------------------------------
+// LECTURE NOTES WORKSPACE
+// ----------------------------------------------------
+
+model LectureNote {
+  id         String          @id @default(cuid())
+  authorId   String
+  author     User            @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  offeringId String?
+  offering   CourseOffering? @relation(fields: [offeringId], references: [id], onDelete: SetNull)
+  materialId String?
+  material   Material?       @relation(fields: [materialId], references: [id], onDelete: SetNull)
+  title      String
+  content    String          @db.Text
+  visibility NoteVisibility  @default(PRIVATE)
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+
+  @@index([authorId, updatedAt])
+  @@index([offeringId, visibility])
+}
+
+// ----------------------------------------------------
+// DEPARTMENT ACADEMIC EVENTS
+// ----------------------------------------------------
+
+model DepartmentEvent {
+  id           String     @id @default(cuid())
+  departmentId String
+  department   Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  title        String
+  description  String?    @db.Text
+  startAt      DateTime
+  endAt        DateTime
+  location     String?
+  createdById  String
+  createdBy    User       @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@index([departmentId, startAt])
+}
+
+// ----------------------------------------------------
+// RECURRING CLASS SCHEDULES (TIMETABLE)
+// ----------------------------------------------------
+
+model ClassSchedule {
+  id            String         @id @default(cuid())
+  offeringId    String
+  offering      CourseOffering @relation(fields: [offeringId], references: [id], onDelete: Cascade)
+  sectionId     String?
+  section       Section?       @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  dayOfWeek     Int
+  startTime     String
+  endTime       String
+  room          String?
+  effectiveFrom DateTime       @db.Date
+  effectiveTo   DateTime       @db.Date
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([offeringId, dayOfWeek])
 }

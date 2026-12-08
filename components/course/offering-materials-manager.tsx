@@ -27,9 +27,12 @@ import {
   ExternalLink,
   Tag,
   Check,
+  Star,
+  ThumbsUp,
 } from "lucide-react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { OfferingMaterialsData, ModuleItemData, MaterialItemData } from "@/services/materials";
+import { MaterialRatingSummary } from "@/services/material-ratings";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -49,9 +52,13 @@ import { toast } from "sonner";
 
 interface OfferingMaterialsManagerProps {
   data: OfferingMaterialsData;
+  initialRatings?: Record<string, MaterialRatingSummary>;
 }
 
-export function OfferingMaterialsManager({ data }: OfferingMaterialsManagerProps) {
+export function OfferingMaterialsManager({
+  data,
+  initialRatings,
+}: OfferingMaterialsManagerProps) {
   const router = useRouter();
   const [modules, setModules] = React.useState<ModuleItemData[]>(data.modules);
 
@@ -564,6 +571,32 @@ export function OfferingMaterialsManager({ data }: OfferingMaterialsManagerProps
                                 <ExternalLink className="w-3 h-3" />
                               </a>
                             )}
+                            {(() => {
+                              const ratingSummary = initialRatings?.[mat.id];
+                              if (
+                                !ratingSummary ||
+                                ratingSummary.ratingCount === 0
+                              ) {
+                                return null;
+                              }
+                              return (
+                                <span className="inline-flex items-center gap-2 px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20 font-medium">
+                                  <span className="inline-flex items-center gap-1">
+                                    <Star className="w-3 h-3 fill-amber-400 text-amber-500" />
+                                    <span>
+                                      {ratingSummary.averageRating} (
+                                      {ratingSummary.ratingCount})
+                                    </span>
+                                  </span>
+                                  {ratingSummary.helpfulCount > 0 && (
+                                    <span className="inline-flex items-center gap-1 text-primary">
+                                      <ThumbsUp className="w-3 h-3" />
+                                      <span>{ratingSummary.helpfulCount}</span>
+                                    </span>
+                                  )}
+                                </span>
+                              );
+                            })()}
                           </div>
                         </div>
                       </div>

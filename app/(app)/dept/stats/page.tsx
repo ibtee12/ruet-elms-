@@ -16,8 +16,8 @@ import {
   Clock,
   ArrowUpRight,
   ShieldAlert,
+  Download,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Department Analytics & Course Telemetry | RUET ELMS",
@@ -59,10 +59,20 @@ export default async function DeptStatsPage() {
         title={`Department Stats: ${data.departmentCode}`}
         subtitle={`Department of ${data.departmentName} • Academic performance overview across all active courses`}
         actions={
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
-            <Building2 className="w-4 h-4" />
-            <span>{data.departmentCode} Department</span>
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
+              <Building2 className="w-4 h-4" />
+              <span>{data.departmentCode} Department</span>
+            </span>
+            <a
+              href={`/api/dept/stats/pdf?departmentId=${data.departmentId}`}
+              download
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-surface border border-border text-foreground hover:bg-surface-muted transition-colors shadow-2xs"
+            >
+              <Download className="w-3.5 h-3.5 text-primary" />
+              <span>Export PDF</span>
+            </a>
+          </div>
         }
       />
 

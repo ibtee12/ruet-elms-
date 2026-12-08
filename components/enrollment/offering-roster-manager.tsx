@@ -21,6 +21,7 @@ import { StatusChip } from "@/components/shared/status-chip";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { EmptyState } from "@/components/shared/empty-state";
 import { formatDhaka, formatRelative } from "@/lib/datetime";
+import { formatSeries } from "@/lib/academic-format";
 import { toast } from "@/lib/toast";
 import {
   getRosterAction,
@@ -317,7 +318,7 @@ export function OfferingRosterManager({
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted pointer-events-none" />
           <Input
             type="search"
-            placeholder="Search by student name, ID, or batch..."
+            placeholder="Search by student name, ID, or series..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-9 text-xs h-9 bg-surface"
@@ -395,7 +396,7 @@ export function OfferingRosterManager({
                     Student Roll & Name
                   </th>
                   <th scope="col" className="p-3.5">
-                    Batch
+                    Series
                   </th>
                   <th scope="col" className="p-3.5">
                     Section
@@ -447,7 +448,7 @@ export function OfferingRosterManager({
                         <div className="text-[11px] text-muted">{st.email}</div>
                       </td>
                       <td className="p-3.5 text-muted font-medium">
-                        {st.batch ? `Batch ${st.batch}` : "—"}
+                        {st.batch ? formatSeries(st.batch) : "—"}
                       </td>
                       <td className="p-3.5 font-medium text-foreground">
                         <span className="px-2 py-0.5 rounded-md bg-surface-muted border border-border text-[11px]">
