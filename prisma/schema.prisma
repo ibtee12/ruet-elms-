@@ -154,6 +154,7 @@ model User {
   supportTickets             SupportTicket[]
   supportMessages            SupportTicketMessage[]
   materialRatings            MaterialRating[]
+  feedbackSubmissions        CourseFeedbackSubmission[]
 
   @@index([role])
   @@index([isActive])
@@ -255,6 +256,7 @@ model CourseOffering {
   threads            Thread[]
   analyticsSnapshots AnalyticsSnapshot[]
   attendanceSessions AttendanceSession[]
+  feedbackForm       CourseFeedbackForm?
 
   @@index([courseId])
   @@index([status])
@@ -870,4 +872,50 @@ model SupportTicketMessage {
   createdAt DateTime      @default(now())
 
   @@index([ticketId, createdAt])
+}
+
+// ----------------------------------------------------
+// ANONYMOUS COURSE FEEDBACK
+// ----------------------------------------------------
+
+model CourseFeedbackForm {
+  id                         String   @id @default(cuid())
+  offeringId                 String   @unique
+  offering                   CourseOffering @relation(fields: [offeringId], references: [id], onDelete: Restrict)
+  title                      String   @default("End-of-Term Course Evaluation")
+  description                String?  @db.Text
+  isOpen                     Boolean  @default(false)
+  minResponsesToShowComments Int      @default(3)
+  createdAt                  DateTime @default(now())
+  updatedAt                  DateTime @updatedAt
+
+  submissions CourseFeedbackSubmission[]
+  responses   CourseFeedbackResponse[]
+}
+
+model CourseFeedbackSubmission {
+  id          String             @id @default(cuid())
+  formId      String
+  form        CourseFeedbackForm @relation(fields: [formId], references: [id], onDelete: Cascade)
+  studentId   String
+  student     User               @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  submittedAt DateTime           @default(now())
+
+  @@unique([formId, studentId])
+  @@index([formId])
+  @@index([studentId])
+}
+
+model CourseFeedbackResponse {
+  id             String             @id @default(cuid())
+  formId         String
+  form           CourseFeedbackForm @relation(fields: [formId], references: [id], onDelete: Cascade)
+  overallRating  Int
+  contentRating  Int
+  teachingRating Int
+  workloadRating Int
+  comment        String?            @db.Text
+  createdAt      DateTime           @default(now())
+
+  @@index([formId])
 }

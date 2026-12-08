@@ -15,6 +15,7 @@ import {
   Users,
   BarChart3,
   ClipboardCheck,
+  Star,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -76,6 +77,11 @@ export function WorkspaceTabBar({ offeringId, portal }: WorkspaceTabBarProps) {
       href: `/courses/${offeringId}/progress`,
       icon: TrendingUp,
     },
+    {
+      label: "Feedback",
+      href: `/courses/${offeringId}/feedback`,
+      icon: Star,
+    },
   ];
 
   const teacherTabs: TabItem[] = [
@@ -129,6 +135,11 @@ export function WorkspaceTabBar({ offeringId, portal }: WorkspaceTabBarProps) {
       label: "Analytics",
       href: `/teach/${offeringId}/analytics`,
       icon: BarChart3,
+    },
+    {
+      label: "Feedback",
+      href: `/teach/${offeringId}/feedback`,
+      icon: Star,
     },
   ];
 
