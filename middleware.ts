@@ -16,6 +16,8 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith("/_next") ||
     pathname.startsWith("/api/auth") ||
     pathname.startsWith("/api/health") ||
+    pathname === "/api/cron" ||
+    pathname.startsWith("/api/cron/") ||
     (pathname.startsWith("/dev") && process.env.NODE_ENV !== "production") ||
     pathname === "/favicon.ico" ||
     pathname.includes(".")
@@ -87,9 +89,18 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  // /teach/* -> TEACHER or SUPER_ADMIN
-  if (pathname.startsWith("/teach")) {
-    if (token.role !== "TEACHER" && token.role !== "SUPER_ADMIN") {
+  // /teach/* -> TEACHER or SUPER_ADMIN (DEPT_ADMIN also permitted on analytics)
+  if (pathname === "/teach" || pathname.startsWith("/teach/")) {
+    const isTeacherAnalyticsPath = /^\/teach\/[^/]+\/analytics(\/.*)?$/.test(
+      pathname
+    );
+    const isAllowed = isTeacherAnalyticsPath
+      ? token.role === "TEACHER" ||
+        token.role === "SUPER_ADMIN" ||
+        token.role === "DEPT_ADMIN"
+      : token.role === "TEACHER" || token.role === "SUPER_ADMIN";
+
+    if (!isAllowed) {
       const forbiddenUrl = new URL("/forbidden", request.url);
       return NextResponse.redirect(forbiddenUrl);
     }

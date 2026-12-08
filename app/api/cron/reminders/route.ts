@@ -26,7 +26,7 @@ function isValidCronSecret(headerValue: string | null): boolean {
   return crypto.timingSafeEqual(bufToken, bufSecret);
 }
 
-export async function POST(req: NextRequest) {
+async function handleRemindersCron(req: NextRequest) {
   // Check authorization headers: Authorization: Bearer <secret> or x-cron-secret: <secret>
   const authHeader =
     req.headers.get("authorization") ||
@@ -53,4 +53,12 @@ export async function POST(req: NextRequest) {
       { status: 500 }
     );
   }
+}
+
+export async function GET(req: NextRequest) {
+  return handleRemindersCron(req);
+}
+
+export async function POST(req: NextRequest) {
+  return handleRemindersCron(req);
 }
