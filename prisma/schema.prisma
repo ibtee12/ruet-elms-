@@ -85,6 +85,13 @@ enum RiskLevel {
   HIGH
 }
 
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  EXCUSED
+}
+
 // ----------------------------------------------------
 // USER & PROFILES
 // ----------------------------------------------------
@@ -122,6 +129,8 @@ model User {
   analyticsSnapshots AnalyticsSnapshot[]
   tokenVersion       Int                 @default(1)
   passwordResetTokens PasswordResetToken[]
+  recordedAttendanceSessions AttendanceSession[]
+  attendanceRecords          AttendanceRecord[]
 
   @@index([role])
   @@index([isActive])
@@ -222,6 +231,7 @@ model CourseOffering {
   quizzes            Quiz[]
   threads            Thread[]
   analyticsSnapshots AnalyticsSnapshot[]
+  attendanceSessions AttendanceSession[]
 
   @@index([courseId])
   @@index([status])
@@ -237,7 +247,8 @@ model Section {
   createdAt  DateTime       @default(now())
   updatedAt  DateTime       @updatedAt
 
-  enrollments Enrollment[]
+  enrollments        Enrollment[]
+  attendanceSessions AttendanceSession[]
 
   @@unique([offeringId, name])
   @@index([offeringId])
@@ -742,4 +753,45 @@ model PasswordResetToken {
 
   @@index([tokenHash])
   @@index([userId, expiresAt])
+}
+
+// ----------------------------------------------------
+// ATTENDANCE TRACKING
+// ----------------------------------------------------
+
+model AttendanceSession {
+  id           String             @id @default(cuid())
+  offeringId   String
+  offering     CourseOffering     @relation(fields: [offeringId], references: [id], onDelete: Restrict)
+  sectionId    String
+  section      Section            @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  date         DateTime           @db.Date
+  sessionNo    Int                @default(1)
+  topic        String?
+  recordedById String
+  recordedBy   User               @relation(fields: [recordedById], references: [id], onDelete: Restrict)
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  records AttendanceRecord[]
+
+  @@unique([sectionId, date, sessionNo])
+  @@index([offeringId, date])
+  @@index([sectionId, date])
+}
+
+model AttendanceRecord {
+  id        String            @id @default(cuid())
+  sessionId String
+  session   AttendanceSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  studentId String
+  student   User              @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  status    AttendanceStatus
+  note      String?
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  @@unique([sessionId, studentId])
+  @@index([sessionId])
+  @@index([studentId])
 }

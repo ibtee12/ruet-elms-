@@ -14,6 +14,7 @@ import {
   Megaphone,
   Users,
   BarChart3,
+  ClipboardCheck,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -44,6 +45,11 @@ export function WorkspaceTabBar({ offeringId, portal }: WorkspaceTabBarProps) {
       label: "Materials",
       href: `/courses/${offeringId}/materials`,
       icon: FileText,
+    },
+    {
+      label: "Attendance",
+      href: `/courses/${offeringId}/attendance`,
+      icon: ClipboardCheck,
     },
     {
       label: "Assignments",
@@ -108,6 +114,11 @@ export function WorkspaceTabBar({ offeringId, portal }: WorkspaceTabBarProps) {
       label: "Students",
       href: `/teach/${offeringId}/students`,
       icon: Users,
+    },
+    {
+      label: "Attendance",
+      href: `/teach/${offeringId}/attendance`,
+      icon: ClipboardCheck,
     },
     {
       label: "Gradebook",
