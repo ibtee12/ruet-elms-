@@ -10,6 +10,7 @@ import {
   HelpCircle,
   Megaphone,
   Building2,
+  GraduationCap,
   MapPin,
   Download,
   Filter,
@@ -24,12 +25,15 @@ import { cn } from "@/lib/utils";
 import type {
   CalendarEvent,
   CalendarEventType,
+  ManageableClassSchedule,
   ManageableDepartmentEvent,
   ManageableDepartmentOption,
+  ManageableOfferingOption,
   UserCourseOption,
 } from "@/services/calendar";
 import { getDhakaDateKey } from "@/services/calendar";
 import { DeptEventsManager } from "@/components/calendar/dept-events-manager";
+import { ClassScheduleManager } from "@/components/calendar/class-schedule-manager";
 
 interface AcademicCalendarViewProps {
   events: CalendarEvent[];
@@ -37,6 +41,8 @@ interface AcademicCalendarViewProps {
   userRole: string;
   manageableDepartments?: ManageableDepartmentOption[];
   departmentEvents?: ManageableDepartmentEvent[];
+  manageableOfferings?: ManageableOfferingOption[];
+  classSchedules?: ManageableClassSchedule[];
 }
 
 type CalendarViewMode = "month" | "week" | "day" | "agenda";
@@ -46,6 +52,7 @@ const EVENT_TYPE_ORDER: CalendarEventType[] = [
   "QUIZ_WINDOW",
   "ANNOUNCEMENT",
   "DEPARTMENT_EVENT",
+  "CLASS_SESSION",
 ];
 
 const EVENT_TYPE_CONFIG: Record<
@@ -91,6 +98,14 @@ const EVENT_TYPE_CONFIG: Record<
     textClass: "text-violet-700 dark:text-violet-300",
     dotClass: "bg-violet-500",
   },
+  CLASS_SESSION: {
+    label: "Class Session",
+    icon: GraduationCap,
+    badgeClass: "bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300 border-emerald-500/40",
+    chipClass: "bg-emerald-500/20 border-emerald-500/50 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/30",
+    textClass: "text-emerald-700 dark:text-emerald-300",
+    dotClass: "bg-emerald-500",
+  },
 };
 
 export function AcademicCalendarView({
@@ -99,6 +114,8 @@ export function AcademicCalendarView({
   userRole,
   manageableDepartments = [],
   departmentEvents = [],
+  manageableOfferings = [],
+  classSchedules = [],
 }: AcademicCalendarViewProps) {
   // Current reference date in Dhaka
   const [currentDhakaDate, setCurrentDhakaDate] = React.useState<Date>(() => new Date());
@@ -109,10 +126,17 @@ export function AcademicCalendarView({
   );
   const [selectedEvent, setSelectedEvent] = React.useState<CalendarEvent | null>(null);
   const [isDeptManagerOpen, setIsDeptManagerOpen] = React.useState(false);
+  const [isScheduleManagerOpen, setIsScheduleManagerOpen] = React.useState(false);
 
   const canManageDepartmentEvents =
     (userRole === "DEPT_ADMIN" || userRole === "SUPER_ADMIN") &&
     manageableDepartments.length > 0;
+
+  const canManageClassSchedules =
+    (userRole === "TEACHER" ||
+      userRole === "DEPT_ADMIN" ||
+      userRole === "SUPER_ADMIN") &&
+    manageableOfferings.length > 0;
 
   function toggleEventType(type: CalendarEventType) {
     setEnabledTypes((prev) => {
@@ -348,6 +372,18 @@ export function AcademicCalendarView({
               ))}
             </select>
           </div>
+
+          {/* Manage Class Schedule button (TEACHER Instructor / DEPT_ADMIN / SUPER_ADMIN) */}
+          {canManageClassSchedules && (
+            <button
+              type="button"
+              onClick={() => setIsScheduleManagerOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 transition-colors shadow-2xs"
+            >
+              <GraduationCap className="w-3.5 h-3.5" />
+              <span>Manage Class Schedule</span>
+            </button>
+          )}
 
           {/* Manage Dept Events button (DEPT_ADMIN / SUPER_ADMIN) */}
           {canManageDepartmentEvents && (
@@ -895,6 +931,15 @@ export function AcademicCalendarView({
           onOpenChange={setIsDeptManagerOpen}
           departments={manageableDepartments}
           events={departmentEvents}
+        />
+      )}
+
+      {canManageClassSchedules && (
+        <ClassScheduleManager
+          open={isScheduleManagerOpen}
+          onOpenChange={setIsScheduleManagerOpen}
+          offerings={manageableOfferings}
+          schedules={classSchedules}
         />
       )}
     </div>

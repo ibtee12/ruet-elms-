@@ -266,6 +266,7 @@ model CourseOffering {
   attendanceSessions AttendanceSession[]
   feedbackForm       CourseFeedbackForm?
   lectureNotes       LectureNote[]
+  classSchedules     ClassSchedule[]
 
   @@index([courseId])
   @@index([status])
@@ -283,6 +284,7 @@ model Section {
 
   enrollments        Enrollment[]
   attendanceSessions AttendanceSession[]
+  classSchedules     ClassSchedule[]
 
   @@unique([offeringId, name])
   @@index([offeringId])
@@ -971,4 +973,26 @@ model DepartmentEvent {
   updatedAt    DateTime   @updatedAt
 
   @@index([departmentId, startAt])
+}
+
+// ----------------------------------------------------
+// RECURRING CLASS SCHEDULES (TIMETABLE)
+// ----------------------------------------------------
+
+model ClassSchedule {
+  id            String         @id @default(cuid())
+  offeringId    String
+  offering      CourseOffering @relation(fields: [offeringId], references: [id], onDelete: Cascade)
+  sectionId     String?
+  section       Section?       @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  dayOfWeek     Int
+  startTime     String
+  endTime       String
+  room          String?
+  effectiveFrom DateTime       @db.Date
+  effectiveTo   DateTime       @db.Date
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([offeringId, dayOfWeek])
 }
