@@ -160,6 +160,10 @@ export async function authorizeCredentials(
   };
 }
 
+const useSecureCookies = process.env.NEXTAUTH_URL
+  ? process.env.NEXTAUTH_URL.startsWith("https://")
+  : process.env.NODE_ENV === "production";
+
 export const authOptions: NextAuthOptions = {
   session: {
     strategy: "jwt",
@@ -168,18 +172,17 @@ export const authOptions: NextAuthOptions = {
   jwt: {
     maxAge: 8 * 60 * 60, // 8 hours
   },
-  useSecureCookies: process.env.NODE_ENV === "production",
+  useSecureCookies,
   cookies: {
     sessionToken: {
-      name:
-        process.env.NODE_ENV === "production"
-          ? "__Secure-next-auth.session-token"
-          : "next-auth.session-token",
+      name: useSecureCookies
+        ? "__Secure-next-auth.session-token"
+        : "next-auth.session-token",
       options: {
         httpOnly: true,
         sameSite: "lax",
         path: "/",
-        secure: process.env.NODE_ENV === "production",
+        secure: useSecureCookies,
       },
     },
   },
@@ -217,42 +220,56 @@ export const authOptions: NextAuthOptions = {
       return token;
     },
     async session({ session, token }) {
-      if (token && session.user) {
-        if (token.id) {
-          try {
-            const dbUser = await prisma.user.findUnique({
-              where: { id: token.id as string },
-              select: {
-                tokenVersion: true,
-                mustChangePassword: true,
-                isActive: true,
-              },
-            });
+      const invalidateSession = () => {
+        if (token) {
+          delete token.id;
+          delete token.role;
+          delete token.mustChangePassword;
+          delete token.tokenVersion;
+        }
+        // In NextAuth v4, returning {} makes GET /api/auth/session return {} (not null)
+        // and getServerSession() return null, avoiding CLIENT_FETCH_ERROR in next-auth/react.
+        return {} as unknown as typeof session;
+      };
 
-            if (!dbUser || !dbUser.isActive) {
-              return null as unknown as typeof session;
-            }
+      if (!token || !token.id || !session?.user) {
+        return invalidateSession();
+      }
 
-            // Invalidate session if tokenVersion differs (e.g. password was reset)
-            if (
-              token.tokenVersion !== undefined &&
-              dbUser.tokenVersion !== token.tokenVersion
-            ) {
-              return null as unknown as typeof session;
-            }
+      try {
+        const dbUser = await prisma.user.findUnique({
+          where: { id: token.id as string },
+          select: {
+            tokenVersion: true,
+            mustChangePassword: true,
+            isActive: true,
+          },
+        });
 
-            session.user.mustChangePassword = dbUser.mustChangePassword;
-            token.mustChangePassword = dbUser.mustChangePassword;
-          } catch (e) {
-            console.error("Session DB check error:", e);
-          }
+        if (!dbUser || !dbUser.isActive) {
+          return invalidateSession();
         }
 
-        session.user.id = token.id as string;
-        session.user.role = token.role as Role;
-        session.user.mustChangePassword = Boolean(token.mustChangePassword);
-        session.user.tokenVersion = token.tokenVersion as number | undefined;
+        // Invalidate session if tokenVersion differs (e.g. password was reset)
+        if (
+          token.tokenVersion !== undefined &&
+          dbUser.tokenVersion !== token.tokenVersion
+        ) {
+          return invalidateSession();
+        }
+
+        session.user.mustChangePassword = dbUser.mustChangePassword;
+        token.mustChangePassword = dbUser.mustChangePassword;
+      } catch (e) {
+        console.error("Session DB check error:", e);
+        return invalidateSession();
       }
+
+      session.user.id = token.id as string;
+      session.user.role = token.role as Role;
+      session.user.mustChangePassword = Boolean(token.mustChangePassword);
+      session.user.tokenVersion = token.tokenVersion as number | undefined;
+
       return session;
     },
   },
